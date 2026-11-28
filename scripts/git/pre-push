@@ -1,6 +1,6 @@
 #!/bin/sh
-# Локальный pre-push: пушит только ветки task/*, блокирует прямой push в main.
-# Установка: sh scripts/git/install-hooks.sh
+# Local pre-push: allows only task/* branches, blocks direct pushes to main.
+# Enable with: sh scripts/git/install-hooks.sh   (or scripts\git\install-hooks.cmd)
 set -eu
 
 is_zero_sha() {
