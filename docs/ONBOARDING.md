@@ -102,7 +102,7 @@ system prompt из «лестницы» `app/tutoring/policy.py` (L1 уточн�
 
 | Файл | Кто читает | Что внутри |
 |---|---|---|
-| [`AGENTS.md`](../AGENTS.md) | любые агенты | 10 железных правил, команды, границы продукта |
+| [`AGENTS.md`](../AGENTS.md) | любые агенты | 12 железных правил, команды, границы продукта |
 | [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) | GitHub Copilot в VS Code | стек, карта файлов, инвариант guard-а, грабли |
 | [`docs/PIPELINE.md`](../docs/PIPELINE.md) | люди | как устроен процесс, что гоняет CI |
 | [`docs/DECISIONS.md`](../docs/DECISIONS.md) | люди и агенты | почему сделано именно так, по одной строке |
