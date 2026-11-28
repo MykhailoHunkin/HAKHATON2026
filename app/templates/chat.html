@@ -20,10 +20,10 @@
   {% if session %}
     {% for message in messages %}
       <div class="bubble {{ message.role }}">
-        <div class="who">{{ "Студент" if message.role == "student" else "Ассистент" }}</div>
+        <div class="who">{{ labels.role(message.role) }}</div>
         <div class="text">{{ message.content }}</div>
         {% if message.guard_verdict and message.guard_verdict != "ok" %}
-          <div class="badge warn">guard: {{ message.guard_verdict }}</div>
+          <div class="badge warn">guard: {{ labels.verdict(message.guard_verdict) }}</div>
         {% endif %}
       </div>
     {% endfor %}

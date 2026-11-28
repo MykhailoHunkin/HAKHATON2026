@@ -111,3 +111,20 @@ def test_broken_json_falls_back_to_heuristics(db, student) -> None:
     result = service.build(student.id, force=True)
 
     assert result.profile.summary
+
+
+def test_long_help_style_fits_column(db, student) -> None:
+    """MySQL падал с 1406 на фразе длиннее String(64); SQLite это скрывал."""
+    seed_messages(db, student, [("student", "Я попробовал сам")])
+    long_style = "просит объяснение и пошаговый разбор; " * 6
+    answer = (
+        '{"level": "developing", "summary": "Разбирается.", '
+        f'"help_style": "{long_style}", "evidence": []}}'
+    )
+    settings = make_settings(llm_provider="openai-compatible")
+    service = ProfileService(db, ScriptedProvider([answer]), settings)
+
+    result = service.build(student.id, force=True)
+
+    assert result.profile.help_style
+    assert len(result.profile.help_style) <= 255
