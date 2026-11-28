@@ -1,5 +1,7 @@
 """Fixtures-only seed data. Never contains real people."""
 
+import sys
+
 from sqlalchemy import select
 
 from app.core.config import get_settings
@@ -9,6 +11,10 @@ from app.models import Assignment, Course, User
 from app.services.profile import ProfileService
 from app.services.tukey_demo import seed_demo_class
 from app.services.tutor import TutorService
+
+# Windows console may be cp1252/cp437; names below are Cyrillic.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 DEMO_COURSE = "Математический анализ"
 
