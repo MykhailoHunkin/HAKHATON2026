@@ -1,0 +1,20 @@
+#!/bin/sh
+# Локальный pre-push: пушит только ветки task/*, блокирует прямой push в main.
+# Установка: sh scripts/git/install-hooks.sh
+set -eu
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: прямой push в $remote_ref запрещён. Только PR." >&2
+      exit 1
+      ;;
+    refs/heads/task/*) ;;
+    *)
+      echo "pre-push: ветка должна называться refs/heads/task/T-NNNN-slug (получено $remote_ref)" >&2
+      exit 1
+      ;;
+  esac
+done
+
+exit 0

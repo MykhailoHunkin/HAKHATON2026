@@ -1,0 +1,13 @@
+<div class="bubble student">
+  <div class="who">Студент</div>
+  <div class="text">{{ turn.student_message.content }}</div>
+</div>
+<div class="bubble assistant">
+  <div class="who">Ассистент</div>
+  <div class="text">{{ turn.assistant_message.content }}</div>
+  {% if turn.blocked_attempts %}
+    <div class="badge warn">
+      guard заблокировал прямой ответ ({{ turn.blocked_attempts }}), уровень подсказки {{ turn.hint_level }}
+    </div>
+  {% endif %}
+</div>

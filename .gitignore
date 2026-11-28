@@ -14,6 +14,11 @@ desktop.ini
 *.pem
 *.key
 
+# Database files (никогда в git — только миграции)
+*.sqlite3
+*.sqlite
+*.db
+
 # Python
 __pycache__/
 *.py[cod]

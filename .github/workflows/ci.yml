@@ -1,0 +1,161 @@
+name: ci
+
+on:
+  push:
+    branches: ['task/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.11'
+  APP_ENV: ci
+  DATABASE_URL: sqlite+pysqlite:///./ci.sqlite3
+  LLM_PROVIDER: mock
+  AUTO_CREATE_TABLES: 'false'
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Ветка и файл задачи
+        if: github.event_name != 'merge_group' && github.event_name != 'workflow_dispatch'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          BRANCH="${HEAD_REF:-$REF_NAME}"
+          python scripts/ci/guard.py "$BRANCH"
+
+      - name: Запрещённые файлы и секреты
+        run: python scripts/ci/forbidden_files.py
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: python -m ruff check app tests scripts
+      - name: Сборка (импорт приложения)
+        env:
+          AUTO_CREATE_TABLES: 'false'
+        run: python -c "from app.main import app; print(app.title, len(app.routes), 'routes')"
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Unit + integration
+        run: python -m pytest tests/unit tests/integration -q
+      - name: Eval golden set (guard quality)
+        run: python -m pytest tests/eval -q -m eval
+
+  db-migrations:
+    name: db-migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Линтер миграций
+        run: python scripts/ci/migration_lint.py
+      - name: Миграции с нуля на пустой БД
+        env:
+          DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
+          APP_ENV: ci
+        run: |
+          python scripts/db/guard.py fresh
+          python -m alembic upgrade head
+      - name: Проверка схемы после миграций
+        env:
+          DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
+          APP_ENV: ci
+        run: python -c "from app.core.db import init_db; from app.models import Base; from app.core.db import get_engine; from sqlalchemy import inspect; names=set(inspect(get_engine()).get_table_names()); missing=set(Base.metadata.tables)-names; assert not missing, missing; print('schema ok:', len(names), 'tables')"
+
+  secrets-scan:
+    name: secrets-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Поднять сервер и проверить SHA
+        env:
+          APP_ENV: ci
+          DATABASE_URL: sqlite+pysqlite:///./smoke.sqlite3
+          LLM_PROVIDER: mock
+          AUTO_CREATE_TABLES: 'true'
+        run: |
+          python -m alembic upgrade head
+          python -m scripts.seed_test
+          python -m uvicorn app.main:app --port 8123 --log-level warning &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8123/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          python scripts/ci/smoke.py http://127.0.0.1:8123 "$GITHUB_SHA"
+          kill $SERVER_PID
+
+  all-green:
+    name: all-green
+    if: always()
+    needs: [guard, lint, test, db-migrations, secrets-scan, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Все обязательные проверки прошли
+        run: |
+          echo '${{ toJSON(needs) }}'
+          echo '${{ toJSON(needs) }}' | grep -Eq '"result": "(failure|cancelled)"' && exit 1 || exit 0

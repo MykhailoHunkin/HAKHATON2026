@@ -1,0 +1,10 @@
+# Владельцы путей: без них изменения не проходят.
+# Формат: <путь> <@login> ...
+
+/.github/            @OWNER
+/scripts/ci/         @OWNER
+/scripts/db/         @OWNER
+/migrations/         @OWNER
+/AGENTS.md           @OWNER
+/docs/DECISIONS.md   @OWNER
+/pyproject.toml      @OWNER

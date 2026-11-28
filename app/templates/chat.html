@@ -1,0 +1,51 @@
+{% extends "partials/base.html" %}
+{% block title %}Чат · {{ student.name }}{% endblock %}
+
+{% block content %}
+<a class="back" href="/">← Все ученики</a>
+
+<section class="chat-head">
+  <h1>Ассистент · {{ student.name }}</h1>
+  <div class="actions">
+    <form method="post" action="/chat/{{ student.id }}/new">
+      <button class="btn ghost" type="submit">Новый диалог</button>
+    </form>
+    {% if session %}
+      <a class="btn ghost" href="/students/{{ student.id }}">Карточка ученика</a>
+    {% endif %}
+  </div>
+</section>
+
+<section id="transcript" class="transcript-panel">
+  {% if session %}
+    {% for message in messages %}
+      <div class="bubble {{ message.role }}">
+        <div class="who">{{ "Студент" if message.role == "student" else "Ассистент" }}</div>
+        <div class="text">{{ message.content }}</div>
+        {% if message.guard_verdict and message.guard_verdict != "ok" %}
+          <div class="badge warn">guard: {{ message.guard_verdict }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">Задай первый вопрос — ассистент начнёт с наводящего.</p>
+  {% endif %}
+</section>
+
+{% if session %}
+<form class="composer"
+      hx-post="/chat/{{ student.id }}/send"
+      hx-target="#transcript"
+      hx-swap="beforeend"
+      hx-on::after-request="this.reset(); document.getElementById('transcript').scrollTop = 1e9">
+  <input type="hidden" name="session_id" value="{{ session.id }}">
+  <textarea name="content" rows="2" placeholder="Опиши, что уже попробовал и где застрял…" required></textarea>
+  <button class="btn" type="submit">Отправить</button>
+</form>
+{% else %}
+<form class="composer" method="post" action="/chat/{{ student.id }}/send">
+  <textarea name="content" rows="2" placeholder="Задай первый вопрос…" required></textarea>
+  <button class="btn" type="submit">Отправить</button>
+</form>
+{% endif %}
+{% endblock %}

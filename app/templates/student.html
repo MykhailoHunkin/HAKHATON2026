@@ -1,0 +1,108 @@
+{% extends "partials/base.html" %}
+{% block title %}{{ student.name }} · AI Tutor{% endblock %}
+
+{% block content %}
+<a class="back" href="/">← Все ученики</a>
+
+<section class="split">
+  <div>
+    <h1>{{ student.name }}</h1>
+    <p class="muted small">{{ student.email }}</p>
+    <p class="muted small">
+      Сообщений: {{ messages | length }} · Заблокировано guard-ом: {{ blocked }}
+      ({{ (blocked_ratio * 100) | round(0) | int }}%)
+    </p>
+    <div class="actions">
+      <a class="btn" href="/chat/{{ student.id }}">Открыть чат</a>
+      <form method="post" action="/students/{{ student.id }}/rebuild-profile">
+        <button class="btn ghost" type="submit">Пересобрать карточку</button>
+      </form>
+    </div>
+  </div>
+
+  <aside class="card">
+    <h2>Карточка личности</h2>
+    {% if profile %}
+      <p class="badge level-{{ profile.level }}">{{ profile.level }}</p>
+      <p>{{ profile.summary }}</p>
+      <p class="muted small">Стиль обращения за помощью: {{ profile.help_style or "—" }}</p>
+      <div class="meter"><span style="width: {{ (profile.autonomy * 100) | round(0) | int }}%"></span></div>
+      <p class="muted small">Самостоятельность: {{ (profile.autonomy * 100) | round(0) | int }}%</p>
+
+      <h3>Сильные стороны</h3>
+      <ul>
+        {% for item in profile.strengths or [] %}<li>{{ item }}</li>{% else %}<li class="muted">—</li>{% endfor %}
+      </ul>
+
+      <h3>Типичные затруднения</h3>
+      <ul>
+        {% for item in profile.misconceptions or [] %}<li>{{ item }}</li>{% else %}<li class="muted">—</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Карточка ещё не собрана. Нужно минимум несколько сообщений.</p>
+    {% endif %}
+  </aside>
+</section>
+
+{% if evidence %}
+<section class="card">
+  <h2>Почему такой вывод</h2>
+  <ul class="evidence">
+    {% for item in evidence %}
+      <li>
+        <span class="badge">{{ item.signal }}</span>
+        <span class="muted small">{{ item.note }}</span>
+        <blockquote>{{ item.message.content }}</blockquote>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>История диалогов</h2>
+  {% for session in sessions %}
+    <details>
+      <summary>{{ session.title }} · {{ session.started_at.strftime("%d.%m %H:%M") }} · {{ session.status }}</summary>
+      <ul class="transcript">
+        {% for message in messages if message.session_id == session.id %}
+          <li class="{{ message.role }}">
+            <span class="who">{{ "Студент" if message.role == "student" else "Ассистент" }}</span>
+            {{ message.content }}
+            {% if message.guard_verdict and message.guard_verdict != "ok" %}
+              <span class="badge warn">{{ message.guard_verdict }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% else %}
+    <p class="muted">Диалогов пока нет.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Обратная связь учителя</h2>
+  {% for item in feedback %}
+    <div class="feedback-item">
+      <span class="badge">{{ item.kind }}</span>
+      <span class="muted small">{{ item.created_at.strftime("%d.%m %H:%M") }}</span>
+      <p>{{ item.body }}</p>
+    </div>
+  {% else %}
+    <p class="muted">Пока нет записей.</p>
+  {% endfor %}
+
+  <form method="post" action="/students/{{ student.id }}/feedback" class="stack">
+    <label>Тип
+      <select name="kind">
+        <option value="note">Заметка</option>
+        <option value="flag">Флаг</option>
+        <option value="praise">Похвала</option>
+      </select>
+    </label>
+    <label>Сообщение<textarea name="body" rows="3" required></textarea></label>
+    <button class="btn" type="submit">Добавить</button>
+  </form>
+</section>
+{% endblock %}
