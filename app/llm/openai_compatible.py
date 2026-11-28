@@ -4,6 +4,36 @@ import httpx
 
 from app.llm.base import LLMError, LLMMessage, LLMProvider, LLMResponse
 
+_ERROR_HINTS = {
+    401: "API-ключ отклонён. Проверь LLM_API_KEY в .env.local.",
+    403: (
+        "Доступ запрещён. Проверь LLM_API_KEY (пустой ключ тоже даёт 403), "
+        "LLM_MODEL и права ключа на этот шлюз."
+    ),
+    404: "Эндпоинт не найден. Проверь LLM_BASE_URL — он должен заканчиваться на /v1.",
+    422: "Шлюз не принял запрос. Обычно это неверное имя модели в LLM_MODEL.",
+    429: "Превышен лимит запросов шлюза. Подожди немного и повтори.",
+}
+
+
+def _describe(status: int, body: str, model: str) -> str:
+    hint = _ERROR_HINTS.get(status, "")
+    raw = body.strip()
+    if raw.startswith("<"):
+        # WAF/CDN pages say nothing useful, but "Cloudflare" tells you who blocked you.
+        vendor = "Cloudflare" if "cloudflare" in raw.lower() else "прокси/WAF"
+        hint = (
+            f"Шлюз вернул HTML-страницу вместо JSON — это блокировка {vendor}, "
+            "а не отказ API. Проверь сеть, VPN и IP, с которого идёт запрос."
+        )
+        raw = f"<html, {len(body)} байт>"
+    if not hint and status >= 500:
+        hint = "Шлюз сломался на своей стороне. Повтори позже."
+    if status == 404 and model:
+        hint = f"{hint} Модель {model!r} тоже могла быть не найдена."
+    detail = raw or "<пустой ответ>"
+    return f"LLM returned {status} [model={model}]: {detail[:400]}" + (f" — {hint}" if hint else "")
+
 
 class OpenAICompatibleProvider(LLMProvider):
     """Works with any server exposing POST {base_url}/chat/completions.
@@ -63,7 +93,7 @@ class OpenAICompatibleProvider(LLMProvider):
             raise LLMError(f"LLM request failed: {exc}") from exc
 
         if response.status_code >= 400:
-            raise LLMError(f"LLM returned {response.status_code}: {response.text[:400]}")
+            raise LLMError(_describe(response.status_code, response.text, self.model))
 
         try:
             data = response.json()
@@ -84,7 +114,8 @@ class OpenAICompatibleProvider(LLMProvider):
     def list_models(self) -> list[str]:
         with httpx.Client(timeout=self.timeout, transport=self._transport) as client:
             response = client.get(f"{self.base_url}/models", headers=self._headers())
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise LLMError(_describe(response.status_code, response.text, self.model))
         data = response.json()
         return [item.get("id", "") for item in data.get("data", [])]
 
