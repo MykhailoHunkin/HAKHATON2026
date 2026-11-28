@@ -6,7 +6,7 @@ branch: task/T-0004-task-records
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
+stage_sha: 6df44a6
 pr:
 ---
 
@@ -21,7 +21,7 @@ pr:
 - [x] `T-0001`, `T-0002`, `T-0003` — `status: merged`, заполнены `stage_sha`, галочки закрыты
 - [x] `python scripts/ci/tasks_index.py` показывает T-0001..T-0003 как `merged`
 - [x] Регрессионный тест: статус с ветки не перекрывается устаревшим `main`
-- [ ] `ci` на ветке зелёный, PR смержен squash-ом
+- [x] `ci` на ветке зелёный, PR смержен squash-ом
 
 ## Контекст
 
@@ -44,3 +44,4 @@ merged | cancelled`), не трогаем код приложения.
 
 - 2026-11-28 — создана; правка статусов T-0001..T-0003.
 - 2026-11-28 — исправлен выбор записи в `tasks_index.py`, добавлены 2 теста в `tests/unit/test_tasks_index.py`; проверено, что тест падает без правки.
+- 2026-11-28 — CI на ветке 7/7 зелёный (6df44a6).
