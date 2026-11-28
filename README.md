@@ -89,26 +89,53 @@ LLM_PROFILE_MAX_TOKENS=3000
 
 ## MySQL 8 в OSPanel
 
-1. В OSPanel включить MySQL-8.0 (порт 3306 слушает только при запущенном сервере).
-2. Создать БД и пользователя:
+**Главная ловушка:** OSPanel биндит каждый модуль на свой loopback-алиас, а не на `127.0.0.1`.
+MySQL-8.0 сидит на **`127.0.1.16`**, MySQL-5.7 — на `127.0.1.15`. Поэтому `127.0.0.1:3306`
+отвечает `10061 Connection refused`, хотя OSPanel запущен. Узнать свой адрес:
 
-```sql
-CREATE DATABASE ai_tutor_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER 'app'@'127.0.0.1' IDENTIFIED BY 'app';
-GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.0.1';
-FLUSH PRIVILEGES;
+```powershell
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 3306 |
+  Select-Object LocalAddress, LocalPort, OwningProcess
 ```
 
-3. В `.env.local` раскомментировать строку MySQL:
+1. В OSPanel включить MySQL-8.0 (порт 3306 слушает только при запущенном сервере).
+2. Создать БД и пользователя (у `root` в OSPanel пароля нет):
+
+```powershell
+& 'C:\OSPanel\modules\MySQL-8.0\bin\mysql.exe' --host=127.0.1.16 --user=root --skip-password -e @"
+CREATE DATABASE IF NOT EXISTS ai_tutor_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'app'@'127.0.1.16' IDENTIFIED WITH mysql_native_password BY 'app';
+GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.1.16';
+FLUSH PRIVILEGES;
+"@
+```
+
+3. В `.env.local`:
 
 ```dotenv
-DATABASE_URL=mysql+pymysql://app:app@127.0.0.1:3306/ai_tutor_local?charset=utf8mb4
+APP_ENV=local
+DATABASE_URL=mysql+pymysql://app:app@127.0.1.16:3306/ai_tutor_local?charset=utf8mb4
+AUTO_CREATE_TABLES=false
 ```
 
-4. `.\scripts\dev.ps1 db-migrate`
+4. Проверить и накатить схему:
+
+```powershell
+.\scripts\dev.ps1 db-check        # адрес, подключение, кодировка, таблицы, ревизия
+.\scripts\dev.ps1 db-migrate      # alembic upgrade head
+.\scripts\dev.ps1 db-seed-demo    # три ученика с историей промптов
+.\scripts\dev.ps1 run
+```
+
+`db-check` при `Connection refused` сам подсказывает про `127.0.1.x` — это первое, что стоит
+запускать при любой проблеме с БД. Пароль в выводе маскируется.
+
+`AUTO_CREATE_TABLES=false` важен: схемой управляет alembic, а не `create_all`, иначе таблицы
+появятся без записи в `alembic_version` и миграции потом не накатятся.
 
 Имя БД обязано оканчиваться на `_local` — иначе `scripts/db/guard.py` откажется делать
-деструктивные операции.
+деструктивные операции. Loopback-алиасы OSPanel (`127.0.1.15`–`127.0.1.18`) в списке
+разрешённых, остальные хосты — нет.
 
 ## API
 
