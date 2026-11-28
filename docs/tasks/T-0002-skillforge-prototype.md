@@ -32,3 +32,4 @@ pr:
 ## Журнал итераций
 
 - 2026-11-28 — создана; перенос готового прототипа из `tukovsky/hackathon` (ветка `claude/admiring-goodall-3vg2ar`).
+- 2026-11-28 — локально: `npm run lint` и `npm run build` в `skillforge/` зелёные; `ruff`, unit, integration и eval Python-проекта зелёные; `guard.py` и `forbidden_files.py` ok. Сквозной сценарий в браузере (ученик → урок → подсказки → «Я застрял» → учитель → задание → ответ) пройден. Прототип запущен у владельца на Windows. CI в форке не запускался (Actions на форке выключены) — ждём запуск в PR.
