@@ -78,6 +78,9 @@ def test_profile_endpoints(client, student) -> None:
 
     versions = client.get(f"/api/students/{student.id}/profile/versions").json()
     assert len(versions) == 1
+    # a card without links back to the prompts is unverifiable for the teacher
+    assert versions[0]["evidence"]
+    assert {"message_id", "signal", "note"} <= set(versions[0]["evidence"][0])
 
 
 def test_feedback_roundtrip(client, student, teacher) -> None:

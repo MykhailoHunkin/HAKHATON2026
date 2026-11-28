@@ -9,6 +9,7 @@ from app.models import (
     ChatSession,
     LearnerProfile,
     Message,
+    ProfileEvidence,
     ProfileVersion,
     TeacherFeedback,
     User,
@@ -132,12 +133,28 @@ def profile_versions(student_id: int, db: Session = Depends(get_db)) -> list[dic
         .where(ProfileVersion.student_id == student_id)
         .order_by(ProfileVersion.version)
     ).all()
+    evidence_by_version: dict[int, list[dict]] = {}
+    if versions:
+        rows = db.scalars(
+            select(ProfileEvidence).where(
+                ProfileEvidence.profile_version_id.in_([v.id for v in versions])
+            )
+        ).all()
+        for row in rows:
+            evidence_by_version.setdefault(row.profile_version_id, []).append(
+                {
+                    "message_id": row.message_id,
+                    "signal": row.signal,
+                    "note": row.note or "",
+                }
+            )
     return [
         {
             "student_id": v.student_id,
             "version": v.version,
             "source_message_count": v.source_message_count,
             "created_at": v.created_at,
+            "evidence": evidence_by_version.get(v.id, []),
             **(v.snapshot or {}),
         }
         for v in versions

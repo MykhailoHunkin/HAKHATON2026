@@ -103,11 +103,34 @@ class OpenAICompatibleProvider(LLMProvider):
             raise LLMError(f"Unexpected LLM payload: {response.text[:400]}") from exc
 
         usage = data.get("usage") or {}
+        details = usage.get("completion_tokens_details") or {}
+        reasoning_tokens = int(details.get("reasoning_tokens") or 0)
+        finish_reason = choice.get("finish_reason") or ""
+        content = content or ""
+
+        # Reasoning models spend the whole budget thinking and return empty content.
+        # Silently accepting that makes every caller fall back with no explanation.
+        if not content.strip():
+            if reasoning_tokens or finish_reason == "length":
+                raise LLMError(
+                    f"LLM returned empty content [model={self.model}, "
+                    f"finish_reason={finish_reason or '?'}, "
+                    f"reasoning_tokens={reasoning_tokens}]. "
+                    "Модель потратила весь max_tokens на размышление — увеличь бюджет "
+                    "(LLM_MAX_TOKENS) или возьми модель без reasoning."
+                )
+            raise LLMError(
+                f"LLM returned empty content [model={self.model}, "
+                f"finish_reason={finish_reason or '?'}]. Шлюз ответил 200, но без текста."
+            )
+
         return LLMResponse(
-            content=content or "",
+            content=content,
             model=data.get("model", self.model),
             tokens_in=int(usage.get("prompt_tokens") or 0),
             tokens_out=int(usage.get("completion_tokens") or 0),
+            finish_reason=finish_reason,
+            reasoning_tokens=reasoning_tokens,
             raw=data,
         )
 

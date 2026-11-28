@@ -196,7 +196,7 @@ class ProfileService:
                 response = self.provider.chat(
                     prompt,
                     temperature=0.1,
-                    max_tokens=900,
+                    max_tokens=self.settings.llm_profile_max_tokens,
                     response_format="json",
                 )
             except LLMError as exc:

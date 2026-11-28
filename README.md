@@ -49,7 +49,9 @@ Copy-Item .env.example .env.local  # затем вписать LLM_API_KEY
 LLM_PROVIDER=openai-compatible
 LLM_BASE_URL=https://api.telit-hackathon2026.com/v1
 LLM_API_KEY=<ключ>
-LLM_MODEL=<имя модели>
+LLM_MODEL=deepseek-v4.1-flash
+LLM_MAX_TOKENS=1200
+LLM_PROFILE_MAX_TOKENS=3000
 ```
 
 Проверить, что gateway отвечает:
@@ -69,6 +71,16 @@ LLM_MODEL=<имя модели>
 | `404` | `LLM_BASE_URL` без `/v1` или `LLM_MODEL` не существует |
 | `422` | шлюз не знает такую модель |
 | `401` | ключ не передан вовсе |
+| `empty content … reasoning_tokens` | модель потратила весь бюджет на размышление — подними `LLM_MAX_TOKENS` |
+
+**Reasoning-модели.** `deepseek-v4.1-flash`, `glm-5.3-flash` и `gpt-oss-120b` сначала думают, и
+эти токены списываются из того же `max_tokens`. При маленьком бюджете шлюз возвращает `200` с
+**пустым** `content` и `finish_reason: length` — то есть ассистент молча отказывает, а профиль
+ученика молча падает в эвристику. Поэтому бюджеты вынесены в настройки:
+`LLM_MAX_TOKENS=1200` для ответов ассистента и `LLM_PROFILE_MAX_TOKENS=3000` для карточки.
+Если видишь `empty content` — поднимай первое число, а не меняй модель.
+
+Модель на момент настройки: `deepseek-v4.1-flash`. Полный список отдаёт `llm-check`.
 
 **Как понять, что модель реально включилась:** `GET /api/version` отдаёт `llm_model` и
 `llm_configured: true`. Если включить `openai-compatible` без ключа, при старте в лог уйдёт

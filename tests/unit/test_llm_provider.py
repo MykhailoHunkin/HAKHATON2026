@@ -67,3 +67,64 @@ def test_list_models() -> None:
         return_value=Response(200, json={"data": [{"id": "model-a"}, {"id": "model-b"}]})
     )
     assert provider().list_models() == ["model-a", "model-b"]
+
+
+@respx.mock
+def test_reasoning_budget_exhaustion_is_reported() -> None:
+    """Reasoning models spend the whole budget thinking and return empty content."""
+    respx.post(f"{BASE}/chat/completions").mock(
+        return_value=Response(
+            200,
+            json={
+                "model": "m",
+                "choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+                "usage": {
+                    "prompt_tokens": 44,
+                    "completion_tokens": 900,
+                    "completion_tokens_details": {"reasoning_tokens": 900},
+                },
+            },
+        )
+    )
+    with pytest.raises(LLMError, match="empty content") as exc:
+        provider().chat([LLMMessage("user", "x")], max_tokens=900)
+
+    assert "reasoning_tokens=900" in str(exc.value)
+    assert "LLM_MAX_TOKENS" in str(exc.value)
+
+
+@respx.mock
+def test_empty_content_without_reasoning_is_reported() -> None:
+    respx.post(f"{BASE}/chat/completions").mock(
+        return_value=Response(
+            200,
+            json={
+                "model": "m",
+                "choices": [{"message": {"content": ""}, "finish_reason": "stop"}],
+            },
+        )
+    )
+    with pytest.raises(LLMError, match=r"without text|без текста"):
+        provider().chat([LLMMessage("user", "x")])
+
+
+@respx.mock
+def test_reasoning_tokens_are_exposed_on_success() -> None:
+    respx.post(f"{BASE}/chat/completions").mock(
+        return_value=Response(
+            200,
+            json={
+                "model": "m",
+                "choices": [{"message": {"content": "ответ"}, "finish_reason": "stop"}],
+                "usage": {
+                    "prompt_tokens": 10,
+                    "completion_tokens": 200,
+                    "completion_tokens_details": {"reasoning_tokens": 150},
+                },
+            },
+        )
+    )
+    result = provider().chat([LLMMessage("user", "x")])
+
+    assert result.reasoning_tokens == 150
+    assert result.finish_reason == "stop"

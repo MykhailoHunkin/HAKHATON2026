@@ -192,7 +192,9 @@ git push -u origin task/T-0003-chat-streaming
 LLM_PROVIDER=openai-compatible
 LLM_BASE_URL=https://api.telit-hackathon2026.com/v1
 LLM_API_KEY=<ключ от организаторов>
-LLM_MODEL=<имя модели>
+LLM_MODEL=deepseek-v4.1-flash
+LLM_MAX_TOKENS=1200
+LLM_PROFILE_MAX_TOKENS=3000
 ```
 
 Затем:
@@ -212,6 +214,13 @@ guard-а. Дальше `.\scripts\dev.ps1 run` — и `/api/version` покаж�
 | `403` + JSON | ключ не принят: пустой, просрочен, без прав на модель |
 | `404` | `LLM_BASE_URL` без `/v1` либо неверный `LLM_MODEL` |
 | `422` | шлюз не знает такую модель |
+
+**Reasoning-модели.** `deepseek-v4.1-flash`, `glm-5.3-flash` и `gpt-oss-120b` сначала думают, и
+эти токены списываются из того же `max_tokens`. При маленьком бюджете шлюз возвращает `200` с
+**пустым** `content` и `finish_reason: length` — ассистент молча отказывает, а профиль ученика
+молча падает в эвристику. Поэтому бюджеты вынесены в настройки: `LLM_MAX_TOKENS=1200` для
+ответов и `LLM_PROFILE_MAX_TOKENS=3000` для карточки. Видишь `empty content` — поднимай
+бюджет, а не меняй модель.
 
 **Главная ловушка:** если включить `openai-compatible` без ключа, ассистент не упадёт — он
 просто на каждый вопрос будет вежливо отказывать. Причина видна в логе

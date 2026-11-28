@@ -43,6 +43,12 @@ class TutorTurnOut(BaseModel):
     hint_level: int
 
 
+class EvidenceOut(BaseModel):
+    message_id: int
+    signal: str
+    note: str = ""
+
+
 class ProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -95,3 +101,4 @@ class ProfileVersionOut(BaseModel):
     misconceptions: list | None = None
     help_style: str | None = None
     autonomy: float | None = None
+    evidence: list[EvidenceOut] = []

@@ -73,7 +73,7 @@ class TutorService:
                 response = self.provider.chat(
                     messages,
                     temperature=self.settings.llm_temperature,
-                    max_tokens=700,
+                    max_tokens=self.settings.llm_max_tokens,
                 )
             except LLMError as exc:
                 logger.warning(
