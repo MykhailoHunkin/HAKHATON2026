@@ -1,13 +1,13 @@
 ---
 id: T-0007
 title: Закрыть запись T-0006 и зафиксировать порядок «номер задачи до мержа»
-status: in_progress
+status: merged
 branch: task/T-0007-audit-close
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: 7c633bb
+pr: 8
 ---
 
 ## Цель
@@ -18,10 +18,10 @@ pr:
 ## Приёмка
 
 - [x] `T-0006` — `status: merged`, `pr: 7`
-- [ ] `docs/ONBOARDING.md` и `AGENTS.md` описывают порядок: номер PR и финальный статус
+- [x] `docs/ONBOARDING.md` и `AGENTS.md` описывают порядок: номер PR и финальный статус
       проставляются **в том же PR до squash-merge**
-- [ ] `tasks_index.py` показывает T-0001..T-0006 как `merged`
-- [ ] `ci` на ветке зелёный, PR смержен squash-ом, `post-merge` зелёный
+- [x] `tasks_index.py` показывает T-0001..T-0006 как `merged`
+- [x] `ci` на ветке зелёный, PR смержен squash-ом, `post-merge` зелёный
 
 ## Контекст
 
@@ -35,3 +35,4 @@ pr:
 ## Журнал итераций
 
 - 2026-11-28 — создана; закрытие T-0006 и правило про порядок закрытия.
+- 2026-11-28 — ci 7/7 зелёный (7c633bb), запись закрыта до мержа по новому правилу.
