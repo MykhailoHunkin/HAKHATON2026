@@ -71,7 +71,9 @@ def main() -> int:
     ]
     try:
         response = provider.chat(
-            messages, temperature=settings.llm_temperature, max_tokens=400
+            messages,
+            temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_tokens,
         )
     except LLMError as exc:
         print(f"  FAIL: {exc}")
@@ -79,7 +81,10 @@ def main() -> int:
         return 1
 
     print(f"  OK, model={response.model!r}, tokens_in={response.tokens_in}, "
-          f"tokens_out={response.tokens_out}")
+          f"tokens_out={response.tokens_out}, finish={response.finish_reason or '?'}")
+    if response.reasoning_tokens:
+        print(f"  reasoning-токенов: {response.reasoning_tokens} "
+              f"(из {settings.llm_max_tokens} бюджета) — модель думает перед ответом")
     print("  --- ответ модели ---")
     for line in response.content.splitlines() or [""]:
         print(f"  | {line}")
