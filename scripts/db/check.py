@@ -72,9 +72,11 @@ def main() -> int:
         if "can't connect" in message or "refused" in message or "10061" in message:
             print(f"\n{OSPANEL_HINT}")
         if "access denied" in message:
-            print("\nПользователь или пароль не подошли. Создать заново:")
-            print("  CREATE USER 'app'@'127.0.1.16' IDENTIFIED BY 'app';")
-            print("  GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.1.16';")
+            print("\nПользователь или пароль не подошли. Учти: сервер резолвит клиента")
+            print("в 127.0.0.1, поэтому грант нужен именно на этот хост:")
+            print("  CREATE USER IF NOT EXISTS 'app'@'127.0.0.1' IDENTIFIED BY 'app';")
+            print("  GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.0.1';")
+            print("  FLUSH PRIVILEGES;")
         return 1
 
     print("\n== схема ==")

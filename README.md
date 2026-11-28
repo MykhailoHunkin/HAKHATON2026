@@ -104,10 +104,20 @@ Get-NetTCPConnection -State Listen | Where-Object LocalPort -eq 3306 |
 ```powershell
 & 'C:\OSPanel\modules\MySQL-8.0\bin\mysql.exe' --host=127.0.1.16 --user=root --skip-password -e @"
 CREATE DATABASE IF NOT EXISTS ai_tutor_local CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER IF NOT EXISTS 'app'@'127.0.1.16' IDENTIFIED WITH mysql_native_password BY 'app';
-GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.1.16';
+CREATE USER IF NOT EXISTS 'app'@'127.0.0.1' IDENTIFIED WITH mysql_native_password BY 'app';
+CREATE USER IF NOT EXISTS 'app'@'localhost' IDENTIFIED WITH mysql_native_password BY 'app';
+GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON ai_tutor_local.* TO 'app'@'localhost';
 FLUSH PRIVILEGES;
 "@
+```
+
+Хосты в `CREATE USER` — именно `127.0.0.1` и `localhost`, хотя подключение идёт на
+`127.0.1.16`: сервер резолвит клиента в `127.0.0.1`, и грант на `'app'@'127.0.1.16'` не
+применится (`1044 Access denied ... to database`). Проверить, кем ты видишься:
+
+```sql
+SELECT CURRENT_USER();
 ```
 
 3. В `.env.local`:
