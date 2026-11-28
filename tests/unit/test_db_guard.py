@@ -12,6 +12,8 @@ pytestmark = pytest.mark.unit
     "url,env,expected",
     [
         ("mysql+pymysql://app:app@localhost:3306/ai_tutor_local", "local", True),
+        ("mysql+pymysql://app:app@127.0.1.16:3306/ai_tutor_local", "local", True),
+        ("mysql+pymysql://app:app@127.0.1.15:3306/ai_tutor_local", "local", True),
         ("mysql+pymysql://app:app@127.0.0.1:3306/ai_tutor_ci", "ci", True),
         ("mysql+pymysql://app:app@db:3306/ai_tutor_local", "local", False),
         ("mysql+pymysql://app:app@localhost:3306/production", "local", False),

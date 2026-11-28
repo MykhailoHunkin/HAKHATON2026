@@ -4,8 +4,8 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('install', 'lint', 'format', 'test', 'test-unit', 'test-integration',
                  'test-eval', 'cov', 'run', 'build', 'db-migrate', 'db-migrate-fresh',
-                 'db-migrate-lint', 'db-seed-demo', 'db-seed-test', 'db-reset', 'ci',
-                 'llm-check', 'tasks', 'gate', 'hooks', 'help')]
+                 'db-migrate-lint', 'db-seed-demo', 'db-seed-test', 'db-reset', 'db-check',
+                 'ci', 'llm-check', 'tasks', 'gate', 'hooks', 'help')]
     [string]$Task = 'help'
 )
 
@@ -27,7 +27,7 @@ switch ($Task) {
         Write-Host "scripts/dev.ps1 <task>`n"
         Write-Host "  install | lint | format | test | test-unit | test-integration | test-eval"
         Write-Host "  run | build | db-migrate | db-migrate-fresh | db-migrate-lint"
-        Write-Host "  db-seed-demo | db-seed-test | db-reset | ci"
+        Write-Host "  db-seed-demo | db-seed-test | db-reset | db-check | ci"
         Write-Host "  llm-check | tasks | gate | hooks"
     }
     'install' {
@@ -51,6 +51,7 @@ switch ($Task) {
         Invoke-Step 'alembic upgrade' { & $Python -m alembic upgrade head }
     }
     'db-migrate-lint' { Invoke-Step 'migration lint' { & $Python scripts/ci/migration_lint.py } }
+    'db-check'      { Invoke-Step 'db connectivity' { & $Python scripts/db/check.py } }
     'db-seed-demo'  { Invoke-Step 'seed demo' { & $Python -m scripts.seed } }
     'db-seed-test'  { Invoke-Step 'seed test' { & $Python -m scripts.seed_test } }
     'db-reset' {
