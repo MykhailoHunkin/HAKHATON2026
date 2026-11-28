@@ -4,7 +4,18 @@ import os
 import sys
 from urllib.parse import urlsplit
 
-ALLOWED_HOSTS = {"", "localhost", "127.0.0.1", "::1", "host.docker.internal"}
+ALLOWED_HOSTS = {
+    "",
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "host.docker.internal",
+    # OSPanel gives every module its own loopback alias instead of 127.0.0.1.
+    "127.0.1.15",
+    "127.0.1.16",
+    "127.0.1.17",
+    "127.0.1.18",
+}
 LOCAL_SUFFIXES = ("_local", "_ci", "_test")
 
 
