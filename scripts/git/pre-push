@@ -3,9 +3,20 @@
 # Установка: sh scripts/git/install-hooks.sh
 set -eu
 
+is_zero_sha() {
+  case "$1" in
+    *[!0]*) return 1 ;;
+    *) [ -n "$1" ] && return 0 || return 1 ;;
+  esac
+}
+
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$remote_ref" in
     refs/heads/main|refs/heads/master)
+      # Bootstrap: первое создание main в пустом remote. Дальше — только PR.
+      if is_zero_sha "$remote_sha"; then
+        continue
+      fi
       echo "pre-push: прямой push в $remote_ref запрещён. Только PR." >&2
       exit 1
       ;;
