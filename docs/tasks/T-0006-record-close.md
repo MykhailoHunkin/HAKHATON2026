@@ -1,13 +1,13 @@
 ---
 id: T-0006
 title: Закрыть запись T-0005, зафиксировать решение по форкам
-status: in_progress
+status: merged
 branch: task/T-0006-record-close
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
 stage_sha:
-pr:
+pr: 7
 ---
 
 ## Цель
@@ -21,7 +21,7 @@ pr:
 - [x] В `ONBOARDING.md` и `AGENTS.md` написано: ветка пушится в этот репозиторий, форк не нужен
 - [x] В `DECISIONS.md` записано решение по fork-PR и по дубликату номера задачи
 - [x] `ci` на ветке зелёный, 7/7 (`43ad1c2`)
-- [ ] PR смержен squash-ом, `post-merge` зелёный
+- [x] PR #7 смержен squash-ом (`49f076b`), `post-merge` зелёный
 
 ## Контекст
 
