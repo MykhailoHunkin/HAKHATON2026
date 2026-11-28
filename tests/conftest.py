@@ -1,9 +1,12 @@
 import os
 
-os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("DATABASE_URL", "sqlite+pysqlite:///:memory:")
-os.environ.setdefault("AUTO_CREATE_TABLES", "true")
-os.environ.setdefault("LLM_PROVIDER", "mock")
+# Keep tests isolated from CI job-level application settings. The workflow sets
+# APP_ENV=ci and a file-backed DATABASE_URL for smoke/migration jobs, while the
+# test suite needs its own in-memory database and test-mode auth bypass.
+os.environ["APP_ENV"] = "test"
+os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+os.environ["AUTO_CREATE_TABLES"] = "true"
+os.environ["LLM_PROVIDER"] = "mock"
 
 import pytest
 from sqlalchemy import create_engine
