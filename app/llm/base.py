@@ -14,6 +14,8 @@ class LLMResponse:
     model: str = ""
     tokens_in: int = 0
     tokens_out: int = 0
+    finish_reason: str = ""
+    reasoning_tokens: int = 0
     raw: dict = field(default_factory=dict, repr=False)
 
 
