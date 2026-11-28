@@ -1,13 +1,13 @@
 ---
 id: T-0010
 title: Работа на локальном MySQL 8.0 из OSPanel
-status: in_progress
+status: merged
 branch: task/T-0010-mysql-osportal
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: cf544087b1aa
+pr: 11
 ---
 
 ## Цель
@@ -20,18 +20,18 @@ refused` при работающем сервере. Дополнительно 
 
 ## Приёмка
 
-- [ ] `scripts/db/guard.py` пропускает loopback-алиасы OSPanel `127.0.1.15`–`127.0.1.18`
-- [ ] `guard.py` по-прежнему отказывает на внешние хосты, `prod`-окружение и базы без суффикса
+- [x] `scripts/db/guard.py` пропускает loopback-алиасы OSPanel `127.0.1.15`–`127.0.1.18`
+- [x] `guard.py` по-прежнему отказывает на внешние хосты, `prod`-окружение и базы без суффикса
       `_local`/`_ci`/`_test`
-- [ ] `.\scripts\dev.ps1 db-check` показывает адрес, подключение, кодировку, таблицы и ревизию
+- [x] `.\scripts\dev.ps1 db-check` показывает адрес, подключение, кодировку, таблицы и ревизию
       alembic, маскируя пароль
-- [ ] При `Connection refused` `db-check` подсказывает про `127.0.1.x`
-- [ ] `alembic upgrade head` создаёт на MySQL 8.0 все 12 таблиц
-- [ ] `scripts/seed.py` наполняет MySQL, кириллица не бьётся (utf8mb4)
-- [ ] `uvicorn` отдаёт `/api/version`, `/api/dashboard/stats` и UI-чат с записью в MySQL
-- [ ] `AUTO_CREATE_TABLES=false` в `.env.local` — схемой управляет alembic
-- [ ] README и `.env.example` описывают реальные адреса OSPanel
-- [ ] `pytest` и `ruff` зелёные
+- [x] При `Connection refused` `db-check` подсказывает про `127.0.1.x`
+- [x] `alembic upgrade head` создаёт на MySQL 8.0 все 12 таблиц
+- [x] `scripts/seed.py` наполняет MySQL, кириллица не бьётся (utf8mb4)
+- [x] `uvicorn` отдаёт `/api/version`, `/api/dashboard/stats` и UI-чат с записью в MySQL
+- [x] `AUTO_CREATE_TABLES=false` в `.env.local` — схемой управляет alembic
+- [x] README и `.env.example` описывают реальные адреса OSPanel
+- [x] `pytest` и `ruff` зелёные
 
 ## Контекст
 
@@ -48,3 +48,4 @@ refused` при работающем сервере. Дополнительно 
 ## Журнал итераций
 
 - 2026-11-28 — создана.
+- 2026-11-28 — guard пропускает алиасы OSPanel, добавлен db-check, CI гоняет alembic на реальном mysql:8.0; 120 тестов, CI 7/7.
