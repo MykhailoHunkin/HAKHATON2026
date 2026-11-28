@@ -1,13 +1,13 @@
 ---
 id: T-0004
 title: Закрытие записей задач и исправление выбора статуса в tasks_index
-status: in_progress
+status: merged
 branch: task/T-0004-task-records
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
 stage_sha: 6df44a6
-pr:
+pr: 4
 ---
 
 ## Цель
@@ -22,7 +22,7 @@ pr:
 - [x] `python scripts/ci/tasks_index.py` показывает T-0001..T-0003 как `merged`
 - [x] Регрессионный тест: статус с ветки не перекрывается устаревшим `main`
 - [x] `ci` на ветке зелёный, 7/7 (`8b7e90f`)
-- [ ] PR смержен squash-ом, `post-merge` зелёный
+- [x] PR #4 (squash), `post-merge` на `main` зелёный
 
 ## Контекст
 
