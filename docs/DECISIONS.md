@@ -14,4 +14,7 @@
 - 2026-11-28 — T-0001 — Версии actions подняты до `checkout@v7` / `setup-python@v7` / `gitleaks-action@v3` / `github-script@v9` — Node 20 снят с раннеров GitHub 2026-09-16, старые мажоры падают без флага `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION`.
 - 2026-11-28 — T-0001 — `GITLEAKS_ENABLE_COMMENTS: 'false'` в `ci.yml` — workflow работает с `permissions: contents: read`, комментарий в PR от gitleaks даёт 403 и красит job.
 - 2026-11-28 — T-0001 — `pre-push` пропускает push в `main` только когда `remote_sha` из одних нулей (ветки в remote нет) — иначе bootstrap-пуш невозможен, а документация его требует.
+- 2026-11-28 — T-0001 — Ruleset `protect-main` применён (id 28292885), прямой push в `main` отклоняется (`GH013`) — проверено с `--no-verify`, то есть защита серверная, а не только хуком.
+- 2026-11-28 — T-0001 — На время хакатона `required_approving_review_count: 0` — в репозитории один участник с доступом; вернуть 1 одобрение, когда сокомандники добавлены в Collaborators.
+- 2026-11-28 — T-0001 — Репозиторий: `github.com/MykhailoHunkin/HAKHATON2026`, приватный, squash-only, автоудаление ветки после мержа.
 
