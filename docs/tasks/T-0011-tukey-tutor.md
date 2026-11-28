@@ -18,17 +18,17 @@ FastAPI + SQLAlchemy 2 + Jinja2 + HTMX. UI и промпты на английс
 
 ## Приёмка
 
-- [ ] Курс из 8 задач Python (тесты, подсказки 1–3, материалы), эталонные решения только на сервере
-- [ ] Студент: Home, Tasks (Active/Completed/Drafts, поиск), задача с вкладками
+- [x] Курс из 8 задач Python (тесты, подсказки 1–3, материалы), эталонные решения только на сервере
+- [x] Студент: Home, Tasks (Active/Completed/Drafts, поиск), задача с вкладками
       Chat/Description/Hints/Tests/Resources/Solution, Materials, Profile
-- [ ] Чат-действия (hint, simpler, diagram, check, similar, why, example, teach) и протоколы
+- [x] Чат-действия (hint, simpler, diagram, check, similar, why, example, teach) и протоколы
       (idle, повторные просьбы ответа, серия провалов, «ok/got it»)
-- [ ] Ответ LLM проходит `app/tutoring/guard.py` (без изменений) **и** проверку на утечку
+- [x] Ответ LLM проходит `app/tutoring/guard.py` (без изменений) **и** проверку на утечку
       эталонного решения; при утечке — перезапрос, затем курируемая подсказка
-- [ ] Учитель: Home (KPI, таблица, CSV, рассылка), Students (+карточка), Tasks (дедлайны),
+- [x] Учитель: Home (KPI, таблица, CSV, рассылка), Students (+карточка), Tasks (дедлайны),
       Materials, Analytics (провалы по тестам, типы ошибок, застрявшие, AI-сводка, вопросы)
-- [ ] LLM только через `LLMProvider`; все тесты на mock
-- [ ] `tests/eval` и `guard.py` не изменены
+- [x] LLM только через `LLMProvider`; все тесты на mock
+- [x] `tests/eval` и `guard.py` не изменены
 - [ ] Пайплайн зелёный, SHA в `/api/version` совпадает с SHA ветки, смоук прошёл
 
 ## Контекст
@@ -58,3 +58,10 @@ FastAPI + SQLAlchemy 2 + Jinja2 + HTMX. UI и промпты на английс
 ## Журнал итераций
 
 - 2026-11-28 — создана; номер проверен `tasks_index.py` по веткам форка и upstream (T-0010 занят PR #11).
+- 2026-11-28 — курс, эталоны, `solution_guard`; каждое эталонное решение проходит свои тесты и блокируется обоими guard-ами.
+- 2026-11-28 — сервис хода чата (действия, протоколы, перезапрос, фолбэк), прогресс и аналитика класса на `audit_log`.
+- 2026-11-28 — UI студента и учителя на Jinja2 + HTMX, SVG-графики, безопасный markdown (экранирование, тест на XSS),
+  демо-класс 24 ученика; `/` → выбор роли, старая панель → `/classic`.
+- 2026-11-28 — локально: ruff, pytest (unit + integration + eval), migration-lint, миграции с нуля, smoke — зелёные.
+  Pyodide проверен в Chromium с копией из npm (CDN не подключался): провал 2/5, успех 5/5 → вопрос «why», таймаут 6 с.
+  CI на ветке не проверен: ветка в форке, fork-PR в upstream CI может не запустить.

@@ -126,7 +126,7 @@
         <div class="small stack" style="margin:0">
           <div>Tests: <strong id="side-passed">{{ (state.last_run.passed if state.last_run else 0) }}/{{ task.tests|length }}</strong></div>
           <div>Hints: <strong id="side-hints">{{ state.hints_used }}/{{ max_hints }}</strong> <span class="muted">(−15% XP each)</span></div>
-          <div>Runs: <strong>{{ state.runs }}</strong> · failed {{ state.failed_runs }}</div>
+          <div>Runs: <strong id="side-runs">{{ state.runs }}</strong> · failed <span id="side-failed">{{ state.failed_runs }}</span></div>
         </div>
       </div>
       {% if state.status == "completed" %}<div class="notice ok">🎉 Completed · +{{ state.xp_earned }} XP</div>{% endif %}
@@ -232,6 +232,8 @@ window.tk = window.tk || {};
     const info = box.querySelector("[data-run-summary]");
     if (info) {
       document.getElementById("side-passed").textContent = info.dataset.passed + "/" + info.dataset.total;
+      document.getElementById("side-runs").textContent = info.dataset.runs;
+      document.getElementById("side-failed").textContent = info.dataset.failed;
       if (info.dataset.completedNow === "true") { showTab("chat"); tk.act("why"); return; }
     }
     showTab("tests");

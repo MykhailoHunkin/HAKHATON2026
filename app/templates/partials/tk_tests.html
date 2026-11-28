@@ -1,6 +1,6 @@
 {% set run = result if result is defined and result else state.last_run %}
 {% if run %}
-<div data-run-summary data-passed="{{ run.passed }}" data-total="{{ run.total }}"
+<div data-run-summary data-passed="{{ run.passed }}" data-total="{{ run.total }}" data-runs="{{ state.runs }}" data-failed="{{ state.failed_runs }}"
      data-completed-now="{{ 'true' if (result is defined and result and result.completed_now) else 'false' }}">
   {% if run.passed == run.total and run.total %}
   <div class="notice ok">🎉 All {{ run.total }} tests pass!{% if state.status == "completed" %} Task completed · +{{ state.xp_earned }} XP.{% endif %}</div>
