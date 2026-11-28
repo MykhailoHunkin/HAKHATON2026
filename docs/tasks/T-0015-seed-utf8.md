@@ -1,8 +1,8 @@
 ---
-id: T-0014
+id: T-0015
 title: Починить db-seed-demo на Windows с нерусской кодовой страницей
 status: in_progress
-branch: task/T-0014-seed-utf8
+branch: task/T-0015-seed-utf8
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
