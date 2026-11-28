@@ -26,21 +26,21 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: Lint
         run: python -m ruff check app tests scripts
-      - name: Все тесты, включая eval
+      - name: All tests including eval
         env:
           APP_ENV: ci
           DATABASE_URL: sqlite+pysqlite:///./ci.sqlite3
           LLM_PROVIDER: mock
           AUTO_CREATE_TABLES: 'false'
         run: python -m pytest -q
-      - name: Миграции с нуля
+      - name: Migrate from scratch
         env:
           APP_ENV: ci
           DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
         run: |
           python scripts/ci/migration_lint.py
           python -m alembic upgrade head
-      - name: Сквозной прогон API (smoke)
+      - name: End-to-end API smoke
         env:
           APP_ENV: ci
           DATABASE_URL: sqlite+pysqlite:///./smoke.sqlite3
@@ -73,6 +73,6 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               title: `post-merge red: ${sha}`,
-              body: `Красный post-merge на \`${sha}\`.\n\nПрогон: ${runUrl}\n\nПолитика: fix-forward отдельной задачей или revert через новый PR. Force push в main запрещён.`,
+              body: `post-merge failed on \`${sha}\`.\n\nRun: ${runUrl}\n\nPolicy: fix forward in a separate task, or revert via a new PR. Force push to main is forbidden.`,
               labels: ['pipeline-red']
             })
