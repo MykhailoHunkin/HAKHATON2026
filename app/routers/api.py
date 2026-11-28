@@ -41,7 +41,11 @@ def version(settings: Settings = Depends(get_settings)) -> VersionOut:
     from app.core.version import current_sha
 
     return VersionOut(
-        sha=current_sha(), app_env=settings.app_env, llm_provider=settings.llm_provider
+        sha=current_sha(),
+        app_env=settings.app_env,
+        llm_provider=settings.llm_provider,
+        llm_model=settings.llm_model,
+        llm_configured=settings.llm_ready,
     )
 
 

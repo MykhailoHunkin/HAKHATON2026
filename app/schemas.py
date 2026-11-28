@@ -80,6 +80,8 @@ class VersionOut(BaseModel):
     sha: str
     app_env: str
     llm_provider: str
+    llm_model: str = ""
+    llm_configured: bool = False
 
 
 class ProfileVersionOut(BaseModel):
