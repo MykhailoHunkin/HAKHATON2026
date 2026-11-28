@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Ветка и файл задачи
+      - name: Branch name and task file
         if: github.event_name != 'merge_group' && github.event_name != 'workflow_dispatch'
         env:
           HEAD_REF: ${{ github.head_ref }}
@@ -44,7 +44,7 @@ jobs:
           BRANCH="${HEAD_REF:-$REF_NAME}"
           python scripts/ci/guard.py "$BRANCH"
 
-      - name: Запрещённые файлы и секреты
+      - name: Forbidden files and secrets
         run: python scripts/ci/forbidden_files.py
 
   lint:
@@ -59,7 +59,7 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: python -m ruff check app tests scripts
-      - name: Сборка (импорт приложения)
+      - name: Import application
         env:
           AUTO_CREATE_TABLES: 'false'
         run: python -c "from app.main import app; print(app.title, len(app.routes), 'routes')"
@@ -91,16 +91,16 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -e ".[dev]"
-      - name: Линтер миграций
+      - name: Migration lint
         run: python scripts/ci/migration_lint.py
-      - name: Миграции с нуля на пустой БД
+      - name: Migrate from scratch on empty DB
         env:
           DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
           APP_ENV: ci
         run: |
           python scripts/db/guard.py fresh
           python -m alembic upgrade head
-      - name: Проверка схемы после миграций
+      - name: Verify schema after migrations
         env:
           DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
           APP_ENV: ci
@@ -114,12 +114,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: gitleaks
-        uses: gitleaks/gitleaks-action@v3
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Токен read-only; комментирование PR ему недоступно и даёт 403.
-          GITLEAKS_ENABLE_COMMENTS: 'false'
+          GITLEAKS_VERSION: 8.24.3
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Scan full history
+        # CLI instead of gitleaks-action: the action calls the GitHub API and
+        # fails with 403 on a read-only GITHUB_TOKEN.
+        run: gitleaks detect --redact --exit-code=2 --no-banner --log-opts="--all"
 
   smoke:
     name: smoke
@@ -133,7 +138,7 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -e ".[dev]"
-      - name: Поднять сервер и проверить SHA
+      - name: Start server and verify SHA
         env:
           APP_ENV: ci
           DATABASE_URL: sqlite+pysqlite:///./smoke.sqlite3
@@ -157,7 +162,7 @@ jobs:
     needs: [guard, lint, test, db-migrations, secrets-scan, smoke]
     runs-on: ubuntu-latest
     steps:
-      - name: Все обязательные проверки прошли
+      - name: All required checks passed
         run: |
           echo '${{ toJSON(needs) }}'
           echo '${{ toJSON(needs) }}' | grep -Eq '"result": "(failure|cancelled)"' && exit 1 || exit 0

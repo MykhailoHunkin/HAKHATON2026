@@ -1,8 +1,9 @@
 #!/bin/sh
-# Копирует git-хуки проекта в .git/hooks.
+# Enables the project git hooks via core.hooksPath (no copying into .git/hooks).
 set -eu
 
 root="$(git rev-parse --show-toplevel)"
-cp "$root/scripts/git/pre-push" "$root/.git/hooks/pre-push"
-chmod +x "$root/.git/hooks/pre-push"
-echo "installed: .git/hooks/pre-push"
+cd "$root"
+chmod +x scripts/git/pre-push 2>/dev/null || true
+git config core.hooksPath scripts/git
+echo "installed: core.hooksPath=$(git config --get core.hooksPath)"
