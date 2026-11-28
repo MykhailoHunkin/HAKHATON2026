@@ -19,7 +19,15 @@ STATE = {"provider": EchoTutorProvider()}
 
 @pytest.fixture()
 def client(db):
-    settings = Settings(app_env="test", llm_provider="mock", guard_threshold=0.5, auto_create_tables=False)
+    settings = Settings(
+        app_env="test",
+        llm_provider="mock",
+        guard_threshold=0.5,
+        auto_create_tables=False,
+        # UI-тесты проверяют сами страницы, а не вход: логин-вол выключен здесь
+        # и проверяется отдельно в tests/integration/test_auth.py.
+        auth_enabled=False,
+    )
     STATE["provider"] = EchoTutorProvider()
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_settings] = lambda: settings
@@ -63,7 +71,9 @@ def _assert_no_reference(html: str, where: str) -> None:
 def test_welcome_and_classic_dashboard(client) -> None:
     page = client.get("/")
     assert page.status_code == 200 and "Tukey Tutor" in page.text
-    assert "Create demo class" in page.text
+    assert "Welcome back" in page.text
+    assert "I'm a student" in page.text
+    assert "Create account" in page.text
     assert client.get("/classic").status_code == 200
 
 

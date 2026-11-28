@@ -6,15 +6,34 @@
 
 from __future__ import annotations
 
+import http.cookiejar
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+
+from app.core.config import get_settings
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 TIMEOUT = 15
+
+COOKIES = http.cookiejar.CookieJar()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(COOKIES))
+# Login/logout answer with 303 and must not be followed here: the Location header
+# is the assertion, and cookies still need to be captured.
+RAW_OPENER = urllib.request.build_opener(
+    urllib.request.HTTPCookieProcessor(COOKIES), _NoRedirect
+)
 
 
 def request(method: str, url: str, payload: dict | None = None) -> tuple[int, dict]:
@@ -23,11 +42,53 @@ def request(method: str, url: str, payload: dict | None = None) -> tuple[int, di
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+        with OPENER.open(req, timeout=TIMEOUT) as response:
             body = response.read().decode("utf-8", "replace")
             return response.status, json.loads(body) if body else {}
     except urllib.error.HTTPError as exc:
         return exc.code, json.loads(exc.read().decode("utf-8", "replace") or "{}")
+
+
+def login(base: str, role: str, email: str, password: str) -> tuple[int, str]:
+    """POST the login form; returns (status, Location header)."""
+    form = urllib.parse.urlencode(
+        {"role": role, "email": email, "password": password}
+    ).encode()
+    req = urllib.request.Request(f"{base}/auth/login", data=form, method="POST")
+    req.add_header("Content-Type", "application/x-www-form-urlencoded")
+    try:
+        with RAW_OPENER.open(req, timeout=TIMEOUT) as response:
+            return response.status, response.headers.get("Location", "")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.headers.get("Location", "") if exc.headers else ""
+
+
+def page_status(base: str, path: str) -> int:
+    try:
+        with OPENER.open(f"{base}{path}", timeout=TIMEOUT) as response:
+            return response.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except (urllib.error.URLError, OSError):
+        return 0
+
+
+def final_path(base: str, path: str) -> str:
+    """Follow redirects and report the path that was finally served."""
+    try:
+        with OPENER.open(f"{base}{path}", timeout=TIMEOUT) as response:
+            return urllib.parse.urlparse(response.geturl()).path
+    except urllib.error.HTTPError as exc:
+        return urllib.parse.urlparse(exc.geturl() or path).path
+
+
+def logout(base: str) -> None:
+    req = urllib.request.Request(f"{base}/auth/logout", data=b"", method="POST")
+    try:
+        with RAW_OPENER.open(req, timeout=TIMEOUT):
+            pass
+    except (urllib.error.URLError, OSError):
+        pass
 
 
 def main(argv: list[str]) -> int:
@@ -61,13 +122,27 @@ def main(argv: list[str]) -> int:
         if turn_status != 200 or not turn.get("assistant_message", {}).get("content"):
             failures.append(f"chat turn: {turn_status} {turn}")
 
-    for path in ("/", "/teach", "/classic", "/docs"):
-        try:
-            with urllib.request.urlopen(f"{base}{path}", timeout=TIMEOUT) as response:
-                if response.status != 200:
-                    failures.append(f"{path}: {response.status}")
-        except (urllib.error.URLError, OSError) as exc:
-            failures.append(f"{path}: {exc}")
+    for path in ("/", "/classic", "/docs"):
+        status = page_status(base, path)
+        if status != 200:
+            failures.append(f"{path}: {status}")
+
+    # Страницы учителя и ученика закрыты логином: без сессии редиректит на вход.
+    for path in ("/teach", "/learn/1"):
+        final = final_path(base, path)
+        if final != "/":
+            failures.append(f"{path} without login: landed on {final} (expected /)")
+
+    password = get_settings().demo_password
+    for role, email in (("teacher", "smoke@teacher.demo"), ("student", "smoke@student.demo")):
+        status, location = login(base, role, email, password)
+        if status != 303 or not location:
+            failures.append(f"{role} login: {status} {location}")
+            continue
+        home = page_status(base, location)
+        if home != 200:
+            failures.append(f"{role} home {location}: {home}")
+        logout(base)
 
     if failures:
         for failure in failures:

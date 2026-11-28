@@ -4,6 +4,7 @@ import sys
 
 from sqlalchemy import select
 
+from app.core.auth import hash_password
 from app.core.config import get_settings
 from app.core.db import get_session_factory, init_db
 from app.llm.factory import EchoTutorProvider
@@ -46,8 +47,14 @@ def main() -> None:
     factory = get_session_factory()
 
     with factory() as db:
+        demo_hash = hash_password(settings.demo_password)
         if db.scalar(select(User).where(User.role == "teacher")) is None:
-            db.add(User(email="teacher@school.demo", name="Ирина Петровна", role="teacher"))
+            db.add(User(email="teacher@school.demo", name="Ирина Петровна", role="teacher",
+                        password_hash=demo_hash))
+        else:
+            for row in db.scalars(select(User).where(User.password_hash.is_(None))):
+                row.password_hash = demo_hash
+            db.commit()
 
         course = db.scalar(select(Course).where(Course.title == DEMO_COURSE))
         if course is None:
@@ -70,7 +77,7 @@ def main() -> None:
             email = name.lower().replace(" ", ".") + "@student.demo"
             student = db.scalar(select(User).where(User.email == email))
             if student is None:
-                student = User(email=email, name=name, role="student")
+                student = User(email=email, name=name, role="student", password_hash=demo_hash)
                 db.add(student)
                 db.commit()
                 db.refresh(student)
@@ -102,6 +109,7 @@ def main() -> None:
             print(f"seeded: {name}")
 
         print(f"tukey demo class: {seed_demo_class(db)} students")
+        print(f"demo password for all seeded accounts: {settings.demo_password}")
 
     print("done")
 

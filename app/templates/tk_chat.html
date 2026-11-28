@@ -1,0 +1,52 @@
+{% extends "tk_base.html" %}
+{% block title %}AI Tutor{% endblock %}
+
+{% block content %}
+<div class="student-chat-page">
+  <section class="chat-workspace">
+    <header class="chat-workspace-head">
+      <div><div class="eyebrow">Socratic learning</div><h2>{{ session.title if session else "What would you like to learn?" }}</h2></div>
+    </header>
+
+    {% for a in announcements %}
+    <div class="notice ok">📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></div>
+    {% endfor %}
+
+    <div id="student-transcript" class="student-transcript">
+      {% if session and session.messages %}
+        {% for message in session.messages %}
+          <div class="student-message {{ 'is-user' if message.role == 'student' else 'is-assistant' }}">
+            <div class="student-message-label">{{ "You" if message.role == "student" else "AI Tutor" }}</div>
+            <div class="student-message-text">{{ message.content }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="chat-empty">
+          <div class="chat-empty-icon">✦</div>
+          <h3>Learn by thinking, not copying</h3>
+          <p>I will ask questions, explain ideas, and give hints step by step instead of simply handing you the answer.</p>
+          <div class="prompt-suggestions"><span>Explain a Python concept</span><span>Help me find my mistake</span><span>Give me a practice problem</span></div>
+        </div>
+      {% endif %}
+    </div>
+
+    <form class="student-composer" hx-post="/learn/{{ student.id }}/chat/send" hx-target="#student-transcript" hx-swap="beforeend" hx-on::after-request="if (event.detail.successful) { this.reset(); this.querySelector('textarea').focus(); }">
+      <input type="hidden" name="session_id" value="{{ session.id if session else '' }}">
+      <textarea name="content" rows="1" placeholder="Message your AI tutor..." required></textarea>
+      <button class="send-btn" type="submit" aria-label="Send message">↑</button>
+    </form>
+    <p class="chat-disclaimer">AI Tutor guides your reasoning and may make mistakes. Check important information.</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelector('.student-composer textarea')?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      event.currentTarget.form.requestSubmit();
+    }
+  });
+</script>
+{% endblock %}

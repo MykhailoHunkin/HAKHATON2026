@@ -11,16 +11,18 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.core import charts
+from app.core.auth import hash_password, verify_password
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.markdown import render as render_md
 from app.llm.base import LLMProvider
 from app.llm.factory import get_provider
-from app.models import MessageEvent, User, utcnow
+from app.models import ChatSession, MessageEvent, User, utcnow
 from app.services import tukey_store as st
 from app.services.tukey import ACTION_LABELS, TukeyService, record_run
 from app.services.tukey_class import ClassView
 from app.services.tukey_demo import seed_demo_class
+from app.services.tutor import TutorService
 from app.tutoring.course import (
     ACHIEVEMENTS,
     COURSE,
@@ -99,10 +101,46 @@ def _student_ctx(db: Session, service: TukeyService, student: User, active: str)
     }
 
 
+def _demo_ctx(db: Session, settings: Settings) -> dict:
+    """Demo affordances for the welcome page (seeded accounts or the seed button)."""
+    students = st.students(db)
+    demo_students = [s for s in students if s.email.endswith("@tukey.demo")]
+    show_creds = bool(demo_students) and settings.app_env in {"local", "test"}
+    return {
+        "students": students,
+        "demo_available": not students,
+        "demo_credentials": (
+            {
+                "teacher_email": "teacher@tukey.demo",
+                "student_email": "student01@tukey.demo",
+                "password": settings.demo_password,
+            }
+            if show_creds
+            else None
+        ),
+    }
+
+
 @router.get("/", response_class=HTMLResponse)
 def welcome(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     st.ensure_course(db)
-    return _render(request, "tk_welcome.html", {"students": st.students(db), "teacher": st.teacher(db)}, settings)
+    if request.session.get("user_id"):
+        user = db.get(User, request.session["user_id"])
+        if user and user.role == "teacher":
+            return RedirectResponse("/teach", status_code=303)
+        if user and user.role == "student":
+            return RedirectResponse(f"/learn/{user.id}", status_code=303)
+    return _render(
+        request,
+        "tk_welcome.html",
+        {
+            "error": None,
+            "selected_role": "",
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+            **_demo_ctx(db, settings),
+        },
+        settings,
+    )
 
 
 @router.post("/demo/seed")
@@ -111,15 +149,176 @@ def demo_seed(db: Session = Depends(get_db)):
     return RedirectResponse("/", status_code=303)
 
 
+@router.post("/auth/login")
+def login(
+    request: Request,
+    role: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    role = role.strip().lower()
+    email = email.strip().lower()
+    error = None
+    user = db.query(User).filter(User.email == email, User.role == role).first()
+    if role not in {"student", "teacher"}:
+        error = "Выберите роль для входа."
+    elif user is None:
+        error = "Пользователь с такой почтой не найден."
+    elif len(password) < 6:
+        error = "Пароль должен содержать минимум 6 символов."
+    elif not user.password_hash:
+        # Раньше здесь пароль из формы записывался как новый — это позволяло
+        # войти в любой неактивированный аккаунт чужим паролем.
+        error = "Аккаунт ещё не активирован. Зарегистрируйтесь или задайте пароль."
+    elif not verify_password(password, user.password_hash):
+        error = "Неверная почта или пароль."
+    else:
+        request.session.clear()
+        request.session["user_id"] = user.id
+        request.session["role"] = user.role
+        return RedirectResponse("/teach" if role == "teacher" else f"/learn/{user.id}", status_code=303)
+
+    return _render(
+        request,
+        "tk_welcome.html",
+        {
+            "error": error,
+            "selected_role": role,
+            "email": email,
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+            **_demo_ctx(db, settings),
+        },
+        settings,
+    )
+
+
+@router.post("/auth/register")
+def register(
+    request: Request,
+    role: str = Form(...),
+    name: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    password_confirmation: str = Form(...),
+    invite_code: str = Form(""),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    role = role.strip().lower()
+    name = name.strip()
+    email = email.strip().lower()
+    invite_code = invite_code.strip()
+    error = None
+    if role not in {"student", "teacher"}:
+        error = "Choose a role to continue."
+    elif not name:
+        error = "Enter your name."
+    elif db.query(User).filter(User.email == email).first() is not None:
+        error = "An account with this email already exists."
+    elif len(password) < 6:
+        error = "Password must contain at least 6 characters."
+    elif password != password_confirmation:
+        error = "Passwords do not match."
+    elif role == "teacher" and settings.teacher_invite_code and invite_code != settings.teacher_invite_code:
+        # Регистрация учителя открывает весь класс, поэтому без кода её нельзя.
+        error = "Teacher invite code is incorrect."
+    else:
+        user = User(name=name, email=email, role=role, password_hash=hash_password(password))
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        request.session.clear()
+        request.session["user_id"] = user.id
+        request.session["role"] = user.role
+        return RedirectResponse("/teach" if role == "teacher" else f"/learn/{user.id}", status_code=303)
+
+    return _render(
+        request,
+        "tk_welcome.html",
+        {
+            "error": error,
+            "selected_role": role,
+            "auth_mode": "register",
+            "name": name,
+            "email": email,
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+        },
+        settings,
+    )
+
+
+@router.post("/auth/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", status_code=303)
+
+
 @router.get("/learn/{student_id}", response_class=HTMLResponse)
 def student_home(request: Request, student_id: int, db: Session = Depends(get_db),
                  settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
     student = _student(db, student_id)
     ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "home")
-    progress = ctx["progress"]
-    current = sorted(progress.active, key=lambda s: s.last_activity or datetime.min, reverse=True)
-    upcoming = next((t for t in COURSE if progress.tasks[t.id].status == "new"), None)
-    return _render(request, "tk_home.html", {**ctx, "current": current[:3], "upcoming": upcoming}, settings)
+    sessions = _student_chat_sessions(db, student.id)
+    session = _student_chat_session(db, student.id, request.query_params.get("session_id"))
+    return _render(request, "tk_chat.html", {**ctx, "sessions": sessions, "session": session}, settings)
+
+
+def _student_chat_sessions(db: Session, student_id: int) -> list[ChatSession]:
+    return list(
+        db.query(ChatSession)
+        .filter(ChatSession.student_id == student_id, ChatSession.assignment_id.is_(None))
+        .order_by(ChatSession.started_at.desc(), ChatSession.id.desc())
+        .all()
+    )
+
+
+def _student_chat_session(db: Session, student_id: int, session_id: str | None) -> ChatSession | None:
+    if not session_id or not session_id.isdigit():
+        return None
+    session = db.get(ChatSession, int(session_id))
+    if session is None or session.student_id != student_id or session.assignment_id is not None:
+        raise HTTPException(404, "chat not found")
+    return session
+
+
+@router.post("/learn/{student_id}/chat/new")
+def student_new_chat(student_id: int, db: Session = Depends(get_db)):
+    student = _student(db, student_id)
+    session = ChatSession(student_id=student.id, title="New conversation")
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+    return RedirectResponse(f"/learn/{student.id}?session_id={session.id}", status_code=303)
+
+
+@router.post("/learn/{student_id}/chat/send", response_class=HTMLResponse)
+def student_chat_send(
+    request: Request,
+    student_id: int,
+    content: str = Form(...),
+    session_id: int | None = Form(None),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    provider: LLMProvider = Depends(tutor_provider),
+):
+    student = _student(db, student_id)
+    content = content.strip()
+    if not content:
+        raise HTTPException(422, "empty message")
+    session = _student_chat_session(db, student.id, str(session_id) if session_id else None)
+    if session is None:
+        session = ChatSession(student_id=student.id, title=content[:60])
+        db.add(session)
+        db.commit()
+        db.refresh(session)
+    elif session.title == "New conversation":
+        session.title = content[:60]
+        db.commit()
+
+    result = TutorService(db, provider, settings).respond(session, content)
+    return templates.TemplateResponse(request, "partials/tk_chat_turn.html", {"turn": result})
 
 
 @router.get("/learn/{student_id}/tasks", response_class=HTMLResponse)

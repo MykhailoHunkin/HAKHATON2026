@@ -1,44 +1,110 @@
-{% import "partials/tk_macros.html" as ui %}<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Welcome · Tukey Tutor</title>
+  <title>{% if auth_mode == 'register' %}Create account{% else %}Sign in{% endif %} · Tukey Tutor</title>
   <link rel="stylesheet" href="/static/css/tukey.css">
 </head>
-<body>
-<div class="welcome stack">
-  <div class="row between">
-    <span class="brand">Tukey Tutor <span class="tag ai">AI</span></span>
-    {{ ui.mode(llm_live, llm_model) }}
-  </div>
-  <div class="hero">Learn Python by <span>solving</span>, not by copying.</div>
-  <p class="muted">An AI tutor that never gives away the solution. Real tasks with real tests, a 1-2-3 hint ladder,
-    and a teacher view that shows where the class gets stuck.</p>
-  <div class="grid g2">
-    <section class="card stack">
-      <h2>🎓 I'm a student</h2>
-      {% if students %}
-      <p class="muted small">Pick your name to continue.</p>
-      <div class="students-pick">
-        {% for s in students %}
-        <a href="/learn/{{ s.id }}"><span class="avatar">{{ ui.initials(s.name) }}</span><span>{{ s.name }}</span></a>
-        {% endfor %}
+<body class="auth-page">
+  <main class="auth-shell">
+    <div class="auth-brand">Tukey Tutor <span class="tag ai">AI</span></div>
+    <section class="auth-card">
+      <div class="auth-heading">
+        <span class="auth-kicker">Learning platform</span>
+        <h1>{% if auth_mode == 'register' %}Create your account{% else %}Welcome back{% endif %}</h1>
+        <p class="muted">{% if auth_mode == 'register' %}Start learning with Tukey Tutor.{% else %}Choose how you want to continue.{% endif %}</p>
       </div>
-      {% else %}
-      <p class="muted">No students yet. Create the demo class to explore the app.</p>
-      {% endif %}
+      {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
+
+      <div id="role-picker" class="role-picker {% if selected_role %}hidden{% endif %}">
+        <button class="role-card" type="button" data-role="student"><span class="role-icon">🎓</span><span><strong>I'm a student</strong><small>Learn, solve tasks and get hints</small></span><span class="role-arrow">→</span></button>
+        <button class="role-card" type="button" data-role="teacher"><span class="role-icon">🧑‍🏫</span><span><strong>I'm a teacher</strong><small>Manage your class and track progress</small></span><span class="role-arrow">→</span></button>
+      </div>
+
+      <div id="auth-choice" class="auth-choice {% if not selected_role %}hidden{% endif %}">
+        <button type="button" data-mode="login" class="choice-tab {% if auth_mode != 'register' %}is-active{% endif %}">Sign in</button>
+        <button type="button" data-mode="register" class="choice-tab {% if auth_mode == 'register' %}is-active{% endif %}">Create account</button>
+      </div>
+
+      <form id="login-form" class="auth-form {% if not selected_role or auth_mode == 'register' %}hidden{% endif %}" method="post" action="/auth/login">
+        <button class="back-link" type="button" id="change-role">← Change role</button>
+        <input type="hidden" name="role" id="login-role" value="{{ selected_role }}">
+        <div class="selected-role" id="login-role-label"></div>
+        <label for="login-email">Email address</label>
+        <input id="login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ email or '' }}" required>
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+        <button class="btn btn-accent auth-submit" type="submit">Sign in</button>
+      </form>
+
+      <form id="register-form" class="auth-form {% if not selected_role or auth_mode != 'register' %}hidden{% endif %}" method="post" action="/auth/register">
+        <button class="back-link" type="button" id="change-role-register">← Change role</button>
+        <input type="hidden" name="role" id="register-role" value="{{ selected_role }}">
+        <div class="selected-role" id="register-role-label"></div>
+        <label for="name">Full name</label>
+        <input id="name" name="name" type="text" autocomplete="name" placeholder="Alex Johnson" value="{{ name or '' }}" required>
+        <label for="register-email">Email address</label>
+        <input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ email or '' }}" required>
+        <label for="register-password">Password</label>
+        <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
+        <label for="password-confirmation">Confirm password</label>
+        <input id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Repeat your password" minlength="6" required>
+        {% if teacher_invite_required %}
+        <label for="invite-code">Teacher invite code</label>
+        <input id="invite-code" name="invite_code" type="text" autocomplete="off" placeholder="Provided by your school">
+        {% endif %}
+        <button class="btn btn-accent auth-submit" type="submit">Create account</button>
+      </form>
     </section>
-    <section class="card stack">
-      <h2>🧑‍🏫 I'm a teacher</h2>
-      <p class="muted small">Class overview, task deadlines, analytics, student questions and an AI summary for the next lesson.</p>
-      <a class="btn btn-accent" href="/teach">Open teacher view</a>
-      {% if not students %}
+
+    <section class="auth-demo">
+      <span class="auth-kicker">Demo access</span>
+      {% if students %}
+      <p class="muted small">Seeded demo accounts &mdash; use these to sign in:</p>
+      {% if demo_credentials %}
+      <ul class="demo-creds">
+        <li><strong>Teacher</strong> {{ demo_credentials.teacher_email }} / {{ demo_credentials.password }}</li>
+        <li><strong>Student</strong> {{ demo_credentials.student_email }} / {{ demo_credentials.password }}</li>
+      </ul>
+      {% else %}
+      <p class="muted small">{{ students|length }} accounts available.</p>
+      {% endif %}
+      {% else %}
+      <p class="muted small">No students yet. Create the demo class to explore the app:</p>
       <form method="post" action="/demo/seed"><button class="btn" type="submit">✨ Create demo class (24 students)</button></form>
       {% endif %}
       <a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>
     </section>
-  </div>
-</div>
+    <p class="auth-footer">Tukey Tutor · learn by solving</p>
+  </main>
+  <script>
+    const picker = document.getElementById('role-picker');
+    const choice = document.getElementById('auth-choice');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const loginRole = document.getElementById('login-role');
+    const registerRole = document.getElementById('register-role');
+    const labels = {student: 'Student sign in', teacher: 'Teacher sign in'};
+    function setRole(value) {
+      loginRole.value = value;
+      registerRole.value = value;
+      document.getElementById('login-role-label').textContent = labels[value];
+      document.getElementById('register-role-label').textContent = value === 'student' ? 'Student account' : 'Teacher account';
+      picker.classList.add('hidden'); choice.classList.remove('hidden'); showMode('login');
+      document.getElementById('login-email').focus();
+    }
+    function showMode(mode) {
+      loginForm.classList.toggle('hidden', mode !== 'login');
+      registerForm.classList.toggle('hidden', mode !== 'register');
+      document.querySelectorAll('.choice-tab').forEach(tab => tab.classList.toggle('is-active', tab.dataset.mode === mode));
+    }
+    document.querySelectorAll('[data-role]').forEach(button => button.addEventListener('click', () => setRole(button.dataset.role)));
+    document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => showMode(button.dataset.mode)));
+    function changeRole() { picker.classList.remove('hidden'); choice.classList.add('hidden'); loginForm.classList.add('hidden'); registerForm.classList.add('hidden'); loginRole.value = ''; registerRole.value = ''; }
+    document.getElementById('change-role').addEventListener('click', changeRole);
+    document.getElementById('change-role-register').addEventListener('click', changeRole);
+    if (loginRole.value) { document.getElementById('login-role-label').textContent = labels[loginRole.value]; document.getElementById('register-role-label').textContent = loginRole.value === 'student' ? 'Student account' : 'Teacher account'; }
+  </script>
 </body>
 </html>

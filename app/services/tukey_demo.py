@@ -8,6 +8,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.auth import hash_password
+from app.core.config import get_settings
 from app.models import AuditLog, User, utcnow
 from app.services import tukey_store as st
 from app.tutoring.course import COURSE
@@ -53,21 +55,32 @@ def _run_payload(task, rng: random.Random, all_pass: bool) -> dict:
             "passed": passed, "total": len(task.tests), "ms": rng.randint(30, 400)}
 
 
-def seed_demo_class(db: Session, seed: int = 2026, now: datetime | None = None) -> int:
+def seed_demo_class(
+    db: Session,
+    seed: int = 2026,
+    now: datetime | None = None,
+    password: str | None = None,
+) -> int:
     if db.scalar(select(User).where(User.email == "student01@tukey.demo")):
         return 0
     st.ensure_course(db)
     now = now or utcnow()
     rng = random.Random(seed)
+    password_hash = hash_password(password or get_settings().demo_password)
     teacher = st.teacher(db)
     if teacher is None:
-        teacher = User(email="teacher@tukey.demo", name="Ms. Rivera", role="teacher")
+        teacher = User(email="teacher@tukey.demo", name="Ms. Rivera", role="teacher",
+                       password_hash=password_hash)
         db.add(teacher)
+        db.flush()
+    elif not teacher.password_hash:
+        teacher.password_hash = password_hash
         db.flush()
 
     created = 0
     for idx, name in enumerate(NAMES, 1):
-        student = User(email=f"student{idx:02d}@tukey.demo", name=name, role="student")
+        student = User(email=f"student{idx:02d}@tukey.demo", name=name, role="student",
+                       password_hash=password_hash)
         db.add(student)
         db.flush()
         created += 1
