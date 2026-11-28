@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from app.tutoring.course_data import MATERIALS, TASKS
@@ -74,10 +75,13 @@ class Material:
         return diagram_labels(self.diagram)
 
 
+_NODE_LABEL = re.compile(r"\b\w+\s*[\[({]+\"([^\"]+)\"")
+
+
 def diagram_labels(source: str) -> list[str]:
     labels: list[str] = []
-    for chunk in source.split('"')[1::2]:
-        label = chunk.strip()
+    for match in _NODE_LABEL.finditer(source):
+        label = match.group(1).strip()
         if label and label not in labels:
             labels.append(label)
     return labels

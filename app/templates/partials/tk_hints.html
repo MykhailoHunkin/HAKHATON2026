@@ -1,0 +1,19 @@
+<div class="row between">
+  <h2>💡 Hints</h2>
+  <span class="muted small">Each hint costs 15% of the task XP</span>
+</div>
+{% for hint in task.hints %}
+{% if loop.index <= state.hints_used %}
+<div class="hint-card"><strong>Hint {{ loop.index }}/{{ max_hints }}</strong> · {{ ["direction", "idea", "concrete step"][loop.index0] if loop.index0 < 3 else "" }}<br>{{ hint | md }}</div>
+{% elif loop.index == state.hints_used + 1 %}
+<div class="hint-card locked row between">
+  <span>🔒 Hint {{ loop.index }}/{{ max_hints }} · {{ ["direction", "idea", "concrete step"][loop.index0] if loop.index0 < 3 else "" }}</span>
+  <button class="btn btn-sm btn-accent" type="button" data-tk-action="hint">Unlock</button>
+</div>
+{% else %}
+<div class="hint-card locked">🔒 Hint {{ loop.index }}/{{ max_hints }}</div>
+{% endif %}
+{% endfor %}
+{% if state.hints_used >= max_hints %}
+<div class="notice">All hints used. Try <button class="chip" type="button" data-tk-action="example">Show worked example</button> or ask the tutor a specific question.</div>
+{% endif %}

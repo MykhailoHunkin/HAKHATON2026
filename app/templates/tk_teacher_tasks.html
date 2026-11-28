@@ -1,0 +1,30 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Teacher · Tasks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Tasks</h1><p>Completion, hints and the hardest test per task. Deadlines are shown to students.</p></div>
+</div>
+<div class="task-list">
+  {% for s in stats %}
+  <div class="card task-item">
+    <span class="step">{{ s.task.step }}</span>
+    <div class="grow">
+      <div class="row"><strong>{{ s.task.title }}</strong>{{ ui.difficulty(s.task.difficulty) }}<span class="tag">{{ s.task.topic }}</span></div>
+      <div class="row small muted" style="margin-top:.3rem">
+        <span>✅ {{ s.completed }} completed ({{ s.completion_pct }}%)</span>
+        <span>▶ {{ s.started }} started</span>
+        <span>💡 {{ s.avg_hints }} hints avg</span>
+        <span>🔁 {{ s.avg_runs }} runs avg</span>
+        {% if s.hardest_test %}<span>🧱 hardest: “{{ s.hardest_test }}” ({{ s.hardest_fails }} fails)</span>{% endif %}
+      </div>
+      <div class="bar" style="margin-top:.5rem"><span style="width:{{ s.completion_pct }}%"></span></div>
+    </div>
+    <form method="post" action="/teach/tasks/{{ s.task.id }}/deadline" class="row" style="width:260px">
+      <input type="date" name="due" value="{{ s.deadline or '' }}" aria-label="Deadline for {{ s.task.title }}">
+      <button class="btn btn-sm">{{ "Update" if s.deadline else "Set" }}</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

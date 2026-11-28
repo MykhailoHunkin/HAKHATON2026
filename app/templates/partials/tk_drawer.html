@@ -1,0 +1,29 @@
+{% import "partials/tk_macros.html" as ui %}
+{% set p = row.progress %}
+<div class="drawer-backdrop" onclick="document.getElementById('drawer').innerHTML=''"></div>
+<aside class="drawer stack" role="dialog" aria-label="{{ row.student.name }}">
+  <div class="row between">
+    <div class="row"><span class="avatar">{{ ui.initials(row.student.name) }}</span><div><h2 style="margin:0">{{ row.student.name }}</h2><div class="muted small">{{ row.student.email }}</div></div></div>
+    <button class="btn btn-sm btn-ghost" onclick="document.getElementById('drawer').innerHTML=''" aria-label="Close">✕</button>
+  </div>
+  <div class="row">{{ ui.status(row.status) }}{% if row.reason %}<span class="muted small">{{ row.reason }}</span>{% endif %}</div>
+  <div class="grid g3">
+    <div class="card tight"><div class="kpi">{{ p.xp }}</div><div class="kpi-label">XP · {{ p.level }}</div></div>
+    <div class="card tight"><div class="kpi">{{ p.completed|length }}</div><div class="kpi-label">Completed</div></div>
+    <div class="card tight"><div class="kpi">{{ p.hints_used }}</div><div class="kpi-label">Hints</div></div>
+  </div>
+  <h3>Tasks</h3>
+  <table>
+    <thead><tr><th>Task</th><th>Status</th><th>Hints</th><th>Runs</th></tr></thead>
+    <tbody>
+    {% for t in course %}{% set s = p.tasks[t.id] %}
+    <tr><td>{{ t.step }}. {{ t.title }}</td><td>{{ ui.status(s.status) }}</td><td>{{ s.hints_used }}</td><td>{{ s.runs }}{% if s.failed_runs %} <span class="muted small">({{ s.failed_runs }} failed)</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <h3>Mistake types</h3>
+  {{ charts.hbars(p.mistake_kinds().most_common(6)) }}
+  <h3>Recent activity</h3>
+  <ul class="log">{% for item in p.log[:6] %}<li><span>{{ item.icon }}</span><span class="grow small">{{ item.text }}</span><span class="muted small">{{ item.at | ago }}</span></li>{% else %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+  <a class="small" href="/students/{{ row.student.id }}">Open learner card &amp; prompt history (classic) →</a>
+</aside>

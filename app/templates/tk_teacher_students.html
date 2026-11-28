@@ -1,0 +1,14 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Teacher · Students{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Students</h1><p>Click a row to see tasks, hints and mistake types.</p></div>
+  <div class="row">
+    <form method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search students…" aria-label="Search students"></form>
+    <a class="btn" href="/teach/export.csv">⬇ Export CSV</a>
+  </div>
+</div>
+<section class="card">{% include "partials/tk_students_table.html" %}</section>
+<div id="drawer"></div>
+{% endblock %}

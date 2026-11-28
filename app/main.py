@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.log import configure_logging, warn_if_llm_misconfigured
-from app.routers import api, ui
+from app.routers import api, tukey, ui
 
 
 @asynccontextmanager
@@ -31,4 +31,5 @@ static_dir = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 app.include_router(api.router, prefix="/api", tags=["api"])
+app.include_router(tukey.router)
 app.include_router(ui.router)

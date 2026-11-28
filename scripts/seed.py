@@ -7,7 +7,10 @@ from app.core.db import get_session_factory, init_db
 from app.llm.factory import EchoTutorProvider
 from app.models import Assignment, Course, User
 from app.services.profile import ProfileService
+from app.services.tukey_demo import seed_demo_class
 from app.services.tutor import TutorService
+
+DEMO_COURSE = "Математический анализ"
 
 TRANSCRIPTS: dict[str, list[str]] = {
     "Анна Ковальчук": [
@@ -40,13 +43,13 @@ def main() -> None:
         if db.scalar(select(User).where(User.role == "teacher")) is None:
             db.add(User(email="teacher@school.demo", name="Ирина Петровна", role="teacher"))
 
-        course = db.scalar(select(Course))
+        course = db.scalar(select(Course).where(Course.title == DEMO_COURSE))
         if course is None:
-            course = Course(title="Математический анализ", description="Демо-курс")
+            course = Course(title=DEMO_COURSE, description="Демо-курс")
             db.add(course)
             db.flush()
 
-        assignment = db.scalar(select(Assignment))
+        assignment = db.scalar(select(Assignment).where(Assignment.course_id == course.id))
         if assignment is None:
             assignment = Assignment(
                 course_id=course.id,
@@ -91,6 +94,8 @@ def main() -> None:
 
             profile_service.build(student.id, force=True)
             print(f"seeded: {name}")
+
+        print(f"tukey demo class: {seed_demo_class(db)} students")
 
     print("done")
 

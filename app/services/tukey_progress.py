@@ -17,6 +17,7 @@ from app.tutoring.course import (
     Achievement,
     Task,
     classify_error,
+    material_by_id,
 )
 
 WHY_BONUS = 15
@@ -212,7 +213,9 @@ def build(events: list[Event], extra_tasks: list[Task] | None = None) -> Student
         progress.activity[ev.at.date()] += 1
         if ev.action == st.MATERIAL:
             progress.materials_read.add(p.get("material", ""))
-            progress.log.append({"at": ev.at, "icon": "📖", "text": f"Read lesson “{p.get('title', p.get('material'))}”"})
+            lesson = material_by_id(p.get("material", ""))
+            title = lesson.title if lesson else p.get("material")
+            progress.log.append({"at": ev.at, "icon": "📖", "text": f"Read lesson “{title}”"})
             continue
         if ev.action == st.PRACTICE:
             progress.practices += 1

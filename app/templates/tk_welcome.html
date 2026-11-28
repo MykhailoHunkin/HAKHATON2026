@@ -1,0 +1,44 @@
+{% import "partials/tk_macros.html" as ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welcome · Tukey Tutor</title>
+  <link rel="stylesheet" href="/static/css/tukey.css">
+</head>
+<body>
+<div class="welcome stack">
+  <div class="row between">
+    <span class="brand">Tukey Tutor <span class="tag ai">AI</span></span>
+    {{ ui.mode(llm_live, llm_model) }}
+  </div>
+  <div class="hero">Learn Python by <span>solving</span>, not by copying.</div>
+  <p class="muted">An AI tutor that never gives away the solution. Real tasks with real tests, a 1-2-3 hint ladder,
+    and a teacher view that shows where the class gets stuck.</p>
+  <div class="grid g2">
+    <section class="card stack">
+      <h2>🎓 I'm a student</h2>
+      {% if students %}
+      <p class="muted small">Pick your name to continue.</p>
+      <div class="students-pick">
+        {% for s in students %}
+        <a href="/learn/{{ s.id }}"><span class="avatar">{{ ui.initials(s.name) }}</span><span>{{ s.name }}</span></a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No students yet. Create the demo class to explore the app.</p>
+      {% endif %}
+    </section>
+    <section class="card stack">
+      <h2>🧑‍🏫 I'm a teacher</h2>
+      <p class="muted small">Class overview, task deadlines, analytics, student questions and an AI summary for the next lesson.</p>
+      <a class="btn btn-accent" href="/teach">Open teacher view</a>
+      {% if not students %}
+      <form method="post" action="/demo/seed"><button class="btn" type="submit">✨ Create demo class (24 students)</button></form>
+      {% endif %}
+      <a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>
+    </section>
+  </div>
+</div>
+</body>
+</html>

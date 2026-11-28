@@ -1,0 +1,21 @@
+{% import "partials/tk_macros.html" as ui %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Student</th><th>Level</th><th>Progress</th><th>Streak</th><th>Hints</th><th>Last activity</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="clickable" hx-get="/teach/students/{{ r.id }}" hx-target="#drawer" hx-swap="innerHTML">
+    <td><div class="row"><span class="avatar">{{ ui.initials(r.student.name) }}</span><strong>{{ r.student.name }}</strong></div></td>
+    <td>{{ r.progress.level }}</td>
+    <td style="min-width:120px"><div class="row small"><div class="bar grow"><span style="width:{{ r.progress.course_progress }}%"></span></div>{{ r.progress.course_progress }}%</div></td>
+    <td>🔥 {{ r.progress.streak() }}</td>
+    <td>{{ r.progress.hints_used }}</td>
+    <td class="muted small">{{ r.progress.last_activity | ago }}</td>
+    <td title="{{ r.reason }}">{{ ui.status(r.status) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No students match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

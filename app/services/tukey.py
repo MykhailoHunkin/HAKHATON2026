@@ -106,7 +106,7 @@ class TukeyService:
         else:
             code = state.current_code
 
-        hint_level = state.next_hint
+        hint_level = state.next_hint if action == "hint" else max(1, state.hints_used)
         if action == "hint" and state.hints_used < len(task.hints):
             st.record(self.db, student.id, st.HINT, commit=False, task=task.id, level=hint_level)
         elif action == "hint":

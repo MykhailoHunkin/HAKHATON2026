@@ -1,0 +1,51 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Hi, {{ student.name.split(" ")[0] }} 👋</h1>
+    <p>{{ progress.streak() }}-day streak · {{ progress.xp }} XP · {{ progress.completed|length }} of {{ progress.tasks|length }} tasks done</p>
+  </div>
+  {% if upcoming %}<a class="btn btn-accent" href="/learn/{{ student.id }}/tasks/{{ upcoming.id }}">Start “{{ upcoming.title }}” →</a>{% endif %}
+</div>
+
+{% for a in announcements %}
+<div class="notice ok" style="margin-bottom:.8rem">📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></div>
+{% endfor %}
+
+<div class="grid g4">
+  <a class="entry" href="/learn/{{ student.id }}/tasks"><div class="icon">🧩</div><h3>Do a task</h3><p class="muted small">Solve real Python tasks with tests.</p></a>
+  <a class="entry" href="/learn/{{ student.id }}/materials"><div class="icon">📚</div><h3>Study material</h3><p class="muted small">Short lessons with diagrams and examples.</p></a>
+  <form method="post" action="/learn/{{ student.id }}/practice" class="entry" style="cursor:pointer" onclick="this.submit()">
+    <div class="icon">✨</div><h3>Create AI practice</h3><p class="muted small">A fresh task on the topic you're learning.</p>
+  </form>
+  <a class="entry" href="/learn/{{ student.id }}/profile#achievements"><div class="icon">🏆</div><h3>Achievements</h3><p class="muted small">{{ progress.unlocked()|length }} unlocked so far.</p></a>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card stack">
+    <h2>▶ Continue learning</h2>
+    {% for s in current %}
+    <a class="card tight task-item" href="/learn/{{ student.id }}/tasks/{{ s.task.id }}">
+      <span class="step">{{ s.task.step or "✨" }}</span>
+      <div class="grow">
+        <strong>{{ s.task.title }}</strong>
+        <div class="row small muted"><div class="bar grow"><span style="width:{{ s.progress }}%"></span></div>{{ s.progress }}% · hints {{ s.hints_used }}/{{ max_hints }}</div>
+      </div>
+    </a>
+    {% else %}
+    <p class="muted">Nothing in progress. {% if upcoming %}Start with <a href="/learn/{{ student.id }}/tasks/{{ upcoming.id }}">{{ upcoming.title }}</a>.{% endif %}</p>
+    {% endfor %}
+  </section>
+  <section class="card stack">
+    <h2>📅 Deadlines</h2>
+    {% for task_id, due in deadlines.items() %}
+    {% set st_ = progress.tasks.get(task_id) %}
+    {% if st_ %}<div class="row between"><a href="/learn/{{ student.id }}/tasks/{{ task_id }}">{{ st_.task.title }}</a><span class="row">{{ ui.status(st_.status) }}<span class="tag warn">due {{ due }}</span></span></div>{% endif %}
+    {% else %}
+    <p class="muted">No deadlines right now.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

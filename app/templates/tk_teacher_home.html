@@ -1,0 +1,60 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Teacher · Home{% endblock %}
+{% block content %}
+{% set k = view.kpis() %}
+{% set series = view.success_series() %}
+<div class="page-head">
+  <div><h1>Class overview</h1><p>Python · {{ k.students }} students</p></div>
+  <a class="btn" href="/teach/export.csv">⬇ Export CSV</a>
+</div>
+{% if not k.students %}
+<div class="notice">No students yet. <form method="post" action="/demo/seed" style="display:inline"><button class="btn btn-sm btn-accent">Create demo class</button></form></div>
+{% endif %}
+<div class="grid g4">
+  <div class="card"><div class="kpi">{{ k.students }}</div><div class="kpi-label">Students</div></div>
+  <div class="card"><div class="kpi">{{ k.active_week }}</div><div class="kpi-label">Active this week</div></div>
+  <div class="card"><div class="kpi">{{ k.avg_progress }}%</div><div class="kpi-label">Average progress</div></div>
+  <div class="card"><div class="kpi" style="color:var(--bad)">{{ k.attention }}</div><div class="kpi-label">Need attention</div></div>
+</div>
+
+<div class="grid g3" style="margin-top:1rem">
+  <section class="card stack span2">
+    <div class="row between">
+      <h2>👥 Students</h2>
+      <div class="tabs" style="margin:0;border:0">
+        {% for s in ("", "On track", "Needs attention", "Inactive", "Not started") %}
+        <a href="?status={{ s | urlencode }}" class="{{ 'is-active' if status == s }}">{{ s or "All" }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% include "partials/tk_students_table.html" %}
+  </section>
+  <div class="stack">
+    <section class="card stack">
+      <h2>📊 Class statistics</h2>
+      <div class="row between small"><span class="muted">Tasks completed</span><strong>{{ k.completed }}</strong></div>
+      <div class="row between small"><span class="muted">Avg hints per task</span><strong>{{ k.avg_hints }}</strong></div>
+      <h3>Success dynamics, 14 days</h3>
+      {{ charts.line(series | map(attribute="pct") | list, series | map(attribute="day") | map("string") | list) }}
+      <div class="muted small">Share of test runs where all tests pass.</div>
+    </section>
+    <section class="card stack">
+      <h2>📣 Message to all students</h2>
+      <form method="post" action="/teach/announce" class="stack">
+        <textarea name="body" rows="2" placeholder="e.g. Finish task 6 before Friday" required></textarea>
+        <button class="btn btn-accent">Send</button>
+      </form>
+      {% for a in announcements %}<div class="small"><span class="muted">{{ a.at | ago }}:</span> {{ a.body }}</div>{% endfor %}
+    </section>
+    <section class="card stack">
+      <h2>🕒 Recent activity</h2>
+      <ul class="log">
+        {% for item in view.recent_activity(8) %}<li><span>{{ item.icon }}</span><span class="grow"><strong>{{ item.student }}</strong> · {{ item.text }}</span><span class="muted small">{{ item.at | ago }}</span></li>
+        {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+<div id="drawer"></div>
+{% endblock %}

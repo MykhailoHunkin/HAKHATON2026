@@ -1,0 +1,9 @@
+{% import "partials/tk_macros.html" as ui %}
+{% if turn.student_message %}{{ ui.message({"message": turn.student_message, "attachment": None}) }}{% endif %}
+{{ ui.message({"message": turn.assistant_message, "attachment": turn.attachment}) }}
+{% if oob %}
+<div id="hints-panel" hx-swap-oob="true">{% include "partials/tk_hints.html" %}</div>
+<span id="hint-count" hx-swap-oob="innerHTML">{{ state.hints_used }}</span>
+<span id="hint-next" hx-swap-oob="innerHTML">{{ state.next_hint if state.hints_used < max_hints else max_hints }}</span>
+<span id="side-hints" hx-swap-oob="innerHTML">{{ state.hints_used }}/{{ max_hints }}</span>
+{% endif %}
