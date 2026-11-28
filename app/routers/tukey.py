@@ -104,15 +104,19 @@ def _student_ctx(db: Session, service: TukeyService, student: User, active: str)
 def _demo_ctx(db: Session, settings: Settings) -> dict:
     """Demo affordances for the welcome page (seeded accounts or the seed button)."""
     students = st.students(db)
-    demo_students = [s for s in students if s.email.endswith("@tukey.demo")]
-    show_creds = bool(demo_students) and settings.app_env in {"local", "test"}
+    teacher = st.teacher(db)
+    show_creds = (
+        teacher is not None
+        and bool(students)
+        and settings.app_env in {"local", "test"}
+    )
     return {
         "students": students,
         "demo_available": not students,
         "demo_credentials": (
             {
-                "teacher_email": "teacher@tukey.demo",
-                "student_email": "student01@tukey.demo",
+                "teacher_email": teacher.email,
+                "student_email": students[0].email,
                 "password": settings.demo_password,
             }
             if show_creds
