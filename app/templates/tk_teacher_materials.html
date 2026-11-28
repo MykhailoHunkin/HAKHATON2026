@@ -1,0 +1,18 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Teacher · Materials{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Materials</h1><p>The lessons students see, and how many of them have opened each one.</p></div>
+</div>
+<div class="grid g2">
+  {% for m in lessons %}
+  <section class="card stack">
+    <div class="row between"><h2>{{ m.title }}</h2><span class="tag">{{ m.topic }}</span></div>
+    <p class="muted small">{{ m.intro }}</p>
+    {{ ui.flow(m) }}
+    <div class="row small"><span>📖 read by <strong>{{ reads[m.id] }}</strong> of {{ view.rows|length }}</span><span class="muted">{{ m.minutes }} min · {{ m.steps|length }} steps · {{ m.mistakes|length }} common mistakes</span></div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

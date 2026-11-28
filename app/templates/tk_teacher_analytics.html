@@ -1,0 +1,52 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Teacher · Analytics{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Analytics</h1><p>Where the class gets stuck, and what to do about it in the next lesson.</p></div>
+  <form method="get" class="row">
+    <select name="task" onchange="this.form.submit()" aria-label="Filter by task">
+      <option value="">All tasks</option>
+      {% for t in course %}<option value="{{ t.id }}" {{ 'selected' if task_filter == t.id }}>{{ t.step }}. {{ t.title }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<section class="card stack">
+  <h2>🤖 AI summary for the next lesson</h2>
+  <div hx-get="/teach/summary" hx-trigger="load" hx-swap="outerHTML"><p class="muted">Analysing class results…</p></div>
+</section>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card stack"><h2>🧱 Failed runs per test</h2>{{ charts.hbars(fails, "#ef4444") }}</section>
+  <section class="card stack"><h2>🐞 Mistake types</h2>{{ charts.hbars(kinds) }}</section>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card stack">
+    <h2>🆘 Stuck students</h2>
+    {% for r in stuck %}
+    <div class="row between small"><strong>{{ r.student.name }}</strong><span class="muted">{{ r.reason }}</span></div>
+    {% else %}<p class="muted">Nobody is stuck right now.</p>{% endfor %}
+    <h3>Success dynamics, 14 days</h3>
+    {{ charts.line(series | map(attribute="pct") | list, series | map(attribute="day") | map("string") | list) }}
+  </section>
+  <section class="card stack" id="questions">
+    <h2>✉ Student questions</h2>
+    {% for q in questions %}
+    <div class="card tight stack">
+      <div class="row between small"><strong>{{ q.student }}</strong><span class="muted">{{ q.task }} · {{ q.at | ago }}</span></div>
+      <div>{{ q.body }}</div>
+      {% if q.reply %}
+      <div class="small"><span class="badge-pass">Your reply:</span> {{ q.reply }}</div>
+      {% else %}
+      <form method="post" action="/teach/questions/{{ q.id }}/reply" class="row">
+        <input type="text" name="body" placeholder="Reply…" required class="grow" aria-label="Reply to {{ q.student }}">
+        <button class="btn btn-sm btn-accent">Reply</button>
+      </form>
+      {% endif %}
+    </div>
+    {% else %}<p class="muted">No questions yet.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

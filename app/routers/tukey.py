@@ -1,0 +1,408 @@
+"""Tukey Tutor pages: student (/learn/...) and teacher (/teach/...) views, HTMX partials."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from app.core import charts
+from app.core.config import Settings, get_settings
+from app.core.db import get_db
+from app.core.markdown import render as render_md
+from app.llm.base import LLMProvider
+from app.llm.factory import get_provider
+from app.models import MessageEvent, User, utcnow
+from app.services import tukey_store as st
+from app.services.tukey import ACTION_LABELS, TukeyService, record_run
+from app.services.tukey_class import ClassView
+from app.services.tukey_demo import seed_demo_class
+from app.tutoring.course import (
+    ACHIEVEMENTS,
+    COURSE,
+    LESSONS,
+    MAX_HINTS,
+    TOPICS,
+    classify_error,
+    material_by_id,
+    materials_for,
+)
+
+router = APIRouter(include_in_schema=False)
+
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates.env.filters["md"] = render_md
+templates.env.globals.update(
+    charts=charts,
+    max_hints=MAX_HINTS,
+    classify_error=classify_error,
+    material_by_id=material_by_id,
+    action_labels=ACTION_LABELS,
+    achievements=ACHIEVEMENTS,
+)
+
+TABS = ("chat", "description", "hints", "tests", "resources", "solution")
+TASK_FILTERS = ("active", "completed", "drafts")
+
+
+def tutor_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
+    return get_provider(settings)
+
+
+def ago(value: datetime | None) -> str:
+    if value is None:
+        return "never"
+    seconds = int((utcnow() - value).total_seconds())
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{seconds // 60} min ago"
+    if seconds < 86400:
+        return f"{seconds // 3600} h ago"
+    return f"{seconds // 86400} d ago"
+
+
+templates.env.filters["ago"] = ago
+
+
+def _student(db: Session, student_id: int) -> User:
+    user = db.get(User, student_id)
+    if user is None or user.role != "student":
+        raise HTTPException(404, "student not found")
+    return user
+
+
+def _render(request: Request, name: str, ctx: dict, settings: Settings | None = None) -> HTMLResponse:
+    settings = settings or get_settings()
+    base = {
+        "llm_live": settings.llm_ready,
+        "llm_model": settings.llm_model if settings.llm_ready else None,
+        "pyodide_url": settings.pyodide_url,
+    }
+    return templates.TemplateResponse(request, name, {**base, **ctx})
+
+
+def _student_ctx(db: Session, service: TukeyService, student: User, active: str) -> dict:
+    progress = service.progress(student.id)
+    return {
+        "role": "student",
+        "student": student,
+        "progress": progress,
+        "active": active,
+        "announcements": st.announcements(db, 3),
+        "deadlines": st.deadlines(db),
+    }
+
+
+@router.get("/", response_class=HTMLResponse)
+def welcome(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    st.ensure_course(db)
+    return _render(request, "tk_welcome.html", {"students": st.students(db), "teacher": st.teacher(db)}, settings)
+
+
+@router.post("/demo/seed")
+def demo_seed(db: Session = Depends(get_db)):
+    seed_demo_class(db)
+    return RedirectResponse("/", status_code=303)
+
+
+@router.get("/learn/{student_id}", response_class=HTMLResponse)
+def student_home(request: Request, student_id: int, db: Session = Depends(get_db),
+                 settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "home")
+    progress = ctx["progress"]
+    current = sorted(progress.active, key=lambda s: s.last_activity or datetime.min, reverse=True)
+    upcoming = next((t for t in COURSE if progress.tasks[t.id].status == "new"), None)
+    return _render(request, "tk_home.html", {**ctx, "current": current[:3], "upcoming": upcoming}, settings)
+
+
+@router.get("/learn/{student_id}/tasks", response_class=HTMLResponse)
+def student_tasks(request: Request, student_id: int, filter: str = "active", q: str = "",
+                  db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
+                  provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "tasks")
+    filter = filter if filter in TASK_FILTERS else "active"
+    states = list(ctx["progress"].tasks.values())
+    groups = {
+        "active": [s for s in states if s.status in {"active", "new"}],
+        "completed": [s for s in states if s.status == "completed"],
+        "drafts": [s for s in states if s.status == "draft"],
+    }
+    needle = q.strip().lower()
+    shown = [
+        s for s in groups[filter]
+        if not needle or needle in s.task.title.lower() or needle in s.task.topic.lower()
+    ]
+    shown.sort(key=lambda s: (s.task.step or 99, s.task.title))
+    counts = {k: len(v) for k, v in groups.items()}
+    return _render(request, "tk_tasks.html", {**ctx, "items": shown, "filter": filter, "q": q, "counts": counts}, settings)
+
+
+def _task_or_404(db: Session, student_id: int, task_id: str):
+    task = st.resolve_task(db, student_id, task_id)
+    if task is None:
+        raise HTTPException(404, "task not found")
+    return task
+
+
+def _chat_items(db: Session, session) -> list[dict]:
+    if session is None:
+        return []
+    ids = [m.id for m in session.messages if m.role == "assistant"]
+    attachments: dict[int, dict] = {}
+    if ids:
+        for ev in db.query(MessageEvent).filter(
+            MessageEvent.message_id.in_(ids), MessageEvent.event_type == "tukey_action"
+        ):
+            if ev.detail and ev.detail.get("attachment"):
+                attachments[ev.message_id] = ev.detail["attachment"]
+    return [{"message": m, "attachment": attachments.get(m.id)} for m in session.messages]
+
+
+@router.get("/learn/{student_id}/tasks/{task_id}", response_class=HTMLResponse)
+def task_page(request: Request, student_id: int, task_id: str, tab: str = "chat",
+              db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
+              provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    task = _task_or_404(db, student_id, task_id)
+    service = TukeyService(db, provider, settings)
+    session = st.chat_session(db, student.id, task, create=False)
+    if session is None or not session.messages:
+        service.turn(student, task, action="greet")
+        session = st.chat_session(db, student.id, task, create=False)
+    ctx = _student_ctx(db, service, student, "tasks")
+    state = ctx["progress"].tasks[task.id]
+    return _render(request, "tk_task.html", {
+        **ctx,
+        "task": task,
+        "base": f"/learn/{student.id}/tasks/{task.id}",
+        "state": state,
+        "tab": tab if tab in TABS else "chat",
+        "tabs": TABS,
+        "chat": _chat_items(db, session),
+        "lessons": materials_for(task),
+        "deadline": ctx["deadlines"].get(task.id),
+        "questions": [x for x in st.questions(db, student.id) if x["task"] == task.id],
+    }, settings)
+
+
+def _turn_response(request: Request, db: Session, service: TukeyService, student: User, task, turn) -> HTMLResponse:
+    state = service.progress(student.id).tasks[task.id]
+    return templates.TemplateResponse(request, "partials/tk_turn.html", {
+        "student": student, "task": task, "state": state, "turn": turn, "oob": True,
+    })
+
+
+@router.post("/learn/{student_id}/tasks/{task_id}/chat", response_class=HTMLResponse)
+def task_chat(request: Request, student_id: int, task_id: str,
+              action: str = Form("message"), text: str = Form(""), code: str | None = Form(None),
+              idle: bool = Form(False), db: Session = Depends(get_db),
+              settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    task = _task_or_404(db, student_id, task_id)
+    if action == "message" and not text.strip():
+        raise HTTPException(422, "empty message")
+    service = TukeyService(db, provider, settings)
+    turn = service.turn(student, task, action=action, text=text, code=code, idle=idle)
+    return _turn_response(request, db, service, student, task, turn)
+
+
+@router.post("/learn/{student_id}/tasks/{task_id}/code")
+def task_code(student_id: int, task_id: str, code: str = Form(...), db: Session = Depends(get_db)):
+    student = _student(db, student_id)
+    task = _task_or_404(db, student_id, task_id)
+    st.record(db, student.id, st.CODE, task=task.id, code=code[:6000])
+    return {"saved": True}
+
+
+@router.post("/learn/{student_id}/tasks/{task_id}/runs", response_class=HTMLResponse)
+def task_run(request: Request, student_id: int, task_id: str, payload: dict = Body(...),
+             db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
+             provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    task = _task_or_404(db, student_id, task_id)
+    result = record_run(db, student, task, payload)
+    state = TukeyService(db, provider, settings).progress(student.id).tasks[task.id]
+    return templates.TemplateResponse(request, "partials/tk_tests.html", {
+        "student": student, "task": task, "state": state, "result": result, "oob": True,
+    })
+
+
+@router.post("/learn/{student_id}/tasks/{task_id}/question")
+def task_question(student_id: int, task_id: str, body: str = Form(...), db: Session = Depends(get_db)):
+    student = _student(db, student_id)
+    task = _task_or_404(db, student_id, task_id)
+    if body.strip():
+        st.record(db, student.id, st.QUESTION, task=task.id, body=body.strip()[:1000])
+    return RedirectResponse(f"/learn/{student.id}/tasks/{task.id}?tab=resources", status_code=303)
+
+
+@router.post("/learn/{student_id}/practice")
+def create_practice(student_id: int, task_id: str = Form(""), db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    base = st.resolve_task(db, student.id, task_id) if task_id else None
+    task, _mode = TukeyService(db, provider, settings).create_practice(student, base)
+    return RedirectResponse(f"/learn/{student.id}/tasks/{task.id}?tab=description", status_code=303)
+
+
+@router.get("/learn/{student_id}/materials", response_class=HTMLResponse)
+def student_materials(request: Request, student_id: int, topic: str = "", db: Session = Depends(get_db),
+                      settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "materials")
+    lessons = [m for m in LESSONS if not topic or m.topic == topic]
+    return _render(request, "tk_materials.html", {**ctx, "lessons": lessons, "topic": topic, "topics": TOPICS}, settings)
+
+
+@router.get("/learn/{student_id}/materials/{material_id}", response_class=HTMLResponse)
+def student_material(request: Request, student_id: int, material_id: str, db: Session = Depends(get_db),
+                     settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    lesson = material_by_id(material_id)
+    if lesson is None:
+        raise HTTPException(404, "material not found")
+    service = TukeyService(db, provider, settings)
+    if material_id not in service.progress(student.id).materials_read:
+        st.record(db, student.id, st.MATERIAL, material=lesson.id, title=lesson.title)
+    ctx = _student_ctx(db, service, student, "materials")
+    related = [t for t in COURSE if lesson.id in t.material_ids]
+    return _render(request, "tk_material.html", {**ctx, "lesson": lesson, "related": related}, settings)
+
+
+@router.get("/learn/{student_id}/profile", response_class=HTMLResponse)
+def student_profile(request: Request, student_id: int, db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "profile")
+    return _render(request, "tk_profile.html", ctx, settings)
+
+
+@router.get("/learn/{student_id}/profile/insight", response_class=HTMLResponse)
+def student_insight(request: Request, student_id: int, db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
+    student = _student(db, student_id)
+    service = TukeyService(db, provider, settings)
+    insight, mode = service.insight(student, service.progress(student.id))
+    return templates.TemplateResponse(request, "partials/tk_insight.html", {"insight": insight, "mode": mode})
+
+
+def _teacher_ctx(db: Session, active: str) -> dict:
+    view = ClassView(db)
+    open_q = sum(1 for q in st.questions(db) if not q["reply"])
+    return {"role": "teacher", "teacher": st.teacher(db), "view": view, "active": active, "open_questions": open_q}
+
+
+@router.get("/teach", response_class=HTMLResponse)
+def teacher_home(request: Request, status: str = "", db: Session = Depends(get_db),
+                 settings: Settings = Depends(get_settings)):
+    ctx = _teacher_ctx(db, "home")
+    rows = [r for r in ctx["view"].rows if not status or r.status == status]
+    return _render(request, "tk_teacher_home.html", {
+        **ctx, "rows": rows, "status": status, "announcements": st.announcements(db, 3),
+    }, settings)
+
+
+@router.get("/teach/export.csv")
+def teacher_export(db: Session = Depends(get_db)):
+    return PlainTextResponse(
+        ClassView(db).csv(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="tukey-class.csv"'},
+    )
+
+
+@router.post("/teach/announce")
+def teacher_announce(body: str = Form(...), db: Session = Depends(get_db)):
+    teacher = st.teacher(db)
+    if body.strip():
+        st.record(db, teacher.id if teacher else 0, st.ANNOUNCE, body=body.strip()[:1000])
+    return RedirectResponse("/teach", status_code=303)
+
+
+@router.get("/teach/students", response_class=HTMLResponse)
+def teacher_students(request: Request, q: str = "", db: Session = Depends(get_db),
+                     settings: Settings = Depends(get_settings)):
+    ctx = _teacher_ctx(db, "students")
+    needle = q.strip().lower()
+    rows = [r for r in ctx["view"].rows if not needle or needle in r.student.name.lower()]
+    return _render(request, "tk_teacher_students.html", {**ctx, "rows": rows, "q": q}, settings)
+
+
+@router.get("/teach/students/{student_id}", response_class=HTMLResponse)
+def teacher_student_drawer(request: Request, student_id: int, db: Session = Depends(get_db)):
+    _student(db, student_id)
+    row = ClassView(db).row(student_id)
+    return templates.TemplateResponse(request, "partials/tk_drawer.html", {"row": row, "course": COURSE})
+
+
+@router.get("/teach/tasks", response_class=HTMLResponse)
+def teacher_tasks(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    ctx = _teacher_ctx(db, "tasks")
+    return _render(request, "tk_teacher_tasks.html", {**ctx, "stats": ctx["view"].task_stats()}, settings)
+
+
+@router.post("/teach/tasks/{task_id}/deadline")
+def teacher_deadline(task_id: str, due: str = Form(""), db: Session = Depends(get_db)):
+    if task_id not in {t.id for t in COURSE}:
+        raise HTTPException(404, "task not found")
+    if due:
+        try:
+            datetime.strptime(due, "%Y-%m-%d")
+        except ValueError as exc:
+            raise HTTPException(422, "due must be YYYY-MM-DD") from exc
+    teacher = st.teacher(db)
+    st.record(db, teacher.id if teacher else 0, st.DEADLINE, task=task_id, due=due or None)
+    return RedirectResponse("/teach/tasks", status_code=303)
+
+
+@router.get("/teach/materials", response_class=HTMLResponse)
+def teacher_materials(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    ctx = _teacher_ctx(db, "materials")
+    reads = {m.id: sum(1 for r in ctx["view"].rows if m.id in r.progress.materials_read) for m in LESSONS}
+    return _render(request, "tk_teacher_materials.html", {**ctx, "lessons": LESSONS, "reads": reads}, settings)
+
+
+@router.get("/teach/analytics", response_class=HTMLResponse)
+def teacher_analytics(request: Request, task: str = "", db: Session = Depends(get_db),
+                      settings: Settings = Depends(get_settings)):
+    ctx = _teacher_ctx(db, "analytics")
+    view = ctx["view"]
+    fails = [
+        (f"{tid} · {name}", c) for (tid, name), c in view.failed_tests().most_common(12)
+        if not task or tid == task
+    ]
+    return _render(request, "tk_teacher_analytics.html", {
+        **ctx,
+        "task_filter": task,
+        "fails": fails,
+        "kinds": view.mistake_kinds().most_common(8),
+        "stuck": view.stuck(),
+        "series": view.success_series(),
+        "questions": st.questions(db),
+        "course": COURSE,
+    }, settings)
+
+
+@router.get("/teach/summary", response_class=HTMLResponse)
+def teacher_summary(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings),
+                    provider: LLMProvider = Depends(tutor_provider)):
+    summary, mode = TukeyService(db, provider, settings).teacher_summary(ClassView(db).summary_data())
+    return templates.TemplateResponse(request, "partials/tk_summary.html", {"summary": summary, "mode": mode})
+
+
+@router.post("/teach/questions/{question_id}/reply")
+def teacher_reply(question_id: int, body: str = Form(...), db: Session = Depends(get_db)):
+    if not any(q["id"] == question_id for q in st.questions(db)):
+        raise HTTPException(404, "question not found")
+    teacher = st.teacher(db)
+    if body.strip():
+        st.record(db, teacher.id if teacher else 0, st.REPLY, question_id=question_id, body=body.strip()[:1000])
+    return RedirectResponse("/teach/analytics#questions", status_code=303)

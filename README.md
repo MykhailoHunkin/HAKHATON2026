@@ -147,6 +147,24 @@ AUTO_CREATE_TABLES=false
 деструктивные операции. Loopback-алиасы OSPanel (`127.0.1.15`–`127.0.1.18`) в списке
 разрешённых, остальные хосты — нет.
 
+## Tukey Tutor (курс Python)
+
+`/` — выбор роли. Студент: `/learn/{id}` (Home, Tasks, Materials, Profile), задача —
+`/learn/{id}/tasks/{task}` с вкладками Chat / Description / Hints / Tests / Resources / Solution.
+Учитель: `/teach` (Home, Students, Tasks, Materials, Analytics). Старая панель — `/classic`.
+
+- Курс: 8 задач с тестами и подсказками 1–3 (`app/tutoring/course_data.py`), уроки с примером и схемой.
+- Ответ модели проходит `app/tutoring/guard.py` **и** сверку с эталоном (`app/tutoring/solution_guard.py`);
+  эталонные решения (`app/tutoring/solutions.py`) живут только на сервере. Утечка → перезапрос →
+  курируемая подсказка. Примеры и схемы берутся из уроков, а не генерируются моделью.
+- Без ключа LLM работает офлайн-тьютор из данных курса.
+- Прогресс хранится событиями `tk.*` в `audit_log` (схема БД не менялась).
+- Демо-класс из 24 учеников: кнопка на `/` или `.\scripts\dev.ps1 db-seed-demo`.
+- Тесты кода выполняются в браузере (Pyodide в Web Worker, лимит 6 секунд). Включается переменной
+  `PYODIDE_URL` (базовый URL дистрибутива со слэшем на конце); по умолчанию выключено. CDN — только
+  с одобрения владельца; можно положить свою копию Pyodide в `app/static/pyodide/` и указать
+  `PYODIDE_URL=/static/pyodide/`.
+
 ## API
 
 | Метод | Путь | Что делает |

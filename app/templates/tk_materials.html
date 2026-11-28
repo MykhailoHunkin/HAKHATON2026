@@ -1,0 +1,23 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Materials{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Materials</h1><p>Short lessons: steps, a diagram, a worked example and common mistakes.</p></div>
+</div>
+<div class="tabs">
+  <a href="?" class="{{ 'is-active' if not topic }}">All</a>
+  {% for t in topics %}<a href="?topic={{ t | urlencode }}" class="{{ 'is-active' if topic == t }}">{{ t }}</a>{% endfor %}
+</div>
+<div class="grid g3">
+  {% for m in lessons %}
+  <a class="entry" href="/learn/{{ student.id }}/materials/{{ m.id }}">
+    <div class="row between"><span class="tag">{{ m.topic }}</span><span class="muted small">{{ m.minutes }} min{% if m.id in progress.materials_read %} · ✓ read{% endif %}</span></div>
+    <h3>{{ m.title }}</h3>
+    <p class="muted small">{{ m.intro }}</p>
+  </a>
+  {% else %}
+  <p class="muted">No lessons for this topic yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

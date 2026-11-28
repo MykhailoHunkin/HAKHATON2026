@@ -47,3 +47,6 @@ coverage/
 tmp/
 temp/
 .cache/
+
+# локальная копия Pyodide для PYODIDE_URL=/static/pyodide/
+app/static/pyodide/

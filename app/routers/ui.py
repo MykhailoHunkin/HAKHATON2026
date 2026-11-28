@@ -29,7 +29,7 @@ def _student_or_404(db: Session, student_id: int) -> User:
     return student
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/classic", response_class=HTMLResponse)
 def index(request: Request, db: Session = Depends(get_db)):
     students = dashboard.list_students(db)
     cards = dashboard.profile_cards(db)

@@ -1,0 +1,37 @@
+{% set run = result if result is defined and result else state.last_run %}
+{% if run %}
+<div data-run-summary data-passed="{{ run.passed }}" data-total="{{ run.total }}" data-runs="{{ state.runs }}" data-failed="{{ state.failed_runs }}"
+     data-completed-now="{{ 'true' if (result is defined and result and result.completed_now) else 'false' }}">
+  {% if run.passed == run.total and run.total %}
+  <div class="notice ok">🎉 All {{ run.total }} tests pass!{% if state.status == "completed" %} Task completed · +{{ state.xp_earned }} XP.{% endif %}</div>
+  {% elif not run.ok and not run.tests %}
+  <div class="notice">Your code did not run: <strong>{{ run.error_type or "Error" }}</strong> · mistake type <em>{{ classify_error(run.error_type) }}</em>
+    <div class="console" style="margin-top:.4rem">{{ run.error }}</div></div>
+  {% else %}
+  <div class="notice">{{ run.passed }}/{{ run.total }} tests pass.</div>
+  {% endif %}
+  {% if state.fail_streak >= 2 %}
+  <div class="notice" style="margin-top:.5rem">Two or more failed runs in a row — let's make it easier:
+    <button class="chip" type="button" data-tk-action="simpler">Explain simpler</button>
+    <button class="chip" type="button" data-tk-action="example">Show worked example</button></div>
+  {% endif %}
+</div>
+{% endif %}
+{% set results = {} %}
+{% if run %}{% for t in run.tests %}{% set _ = results.update({t.name: t}) %}{% endfor %}{% endif %}
+<ul class="tests" style="margin-top:.7rem">
+  {% for t in task.tests %}
+  {% set r = results.get(t.name) %}
+  <li class="{{ ('pass' if r.passed else 'fail') if r else '' }}">
+    <div class="row between">
+      <strong>{{ t.name }}</strong>
+      {% if r %}{% if r.passed %}<span class="badge-pass">✓ pass</span>{% else %}<span class="badge-fail">✗ {{ classify_error(r.error_type) }}</span>{% endif %}{% else %}<span class="muted small">not run</span>{% endif %}
+    </div>
+    <pre class="code"><code>{{ t.code }}</code></pre>
+    {% if r and not r.passed %}
+    <div class="row between small"><span class="muted">{{ r.error }}</span>
+      <button class="chip" type="button" data-tk-action="check">Ask the tutor</button></div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>

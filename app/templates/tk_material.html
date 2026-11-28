@@ -1,0 +1,37 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="small muted" href="/learn/{{ student.id }}/materials">← All materials</a>
+    <h1>{{ lesson.title }}</h1>
+    <div class="row small"><span class="tag">{{ lesson.topic }}</span><span class="muted">{{ lesson.minutes }} min read</span></div>
+  </div>
+</div>
+<div class="grid g2">
+  <section class="card stack">
+    <p>{{ lesson.intro }}</p>
+    <h2>Step by step</h2>
+    <ol>{% for s in lesson.steps %}<li><strong>{{ s.title }}</strong> — {{ s.text }}</li>{% endfor %}</ol>
+    <h2>Diagram</h2>
+    {{ ui.flow(lesson) }}
+  </section>
+  <section class="card stack">
+    <h2>Worked example · {{ lesson.example.title }}</h2>
+    <pre class="code"><code>{{ lesson.example.code }}</code></pre>
+    <div class="small muted">Output</div>
+    <pre class="code"><code>{{ lesson.example.output }}</code></pre>
+    <h2>Common mistakes</h2>
+    <ul>{% for m in lesson.mistakes %}<li>{{ m }}</li>{% endfor %}</ul>
+    <h2>Read more</h2>
+    <ul>{% for d in lesson.docs %}<li><a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.title }}</a></li>{% endfor %}</ul>
+  </section>
+</div>
+{% if related %}
+<section class="card stack" style="margin-top:1rem">
+  <h2>Practise it</h2>
+  <div class="row">{% for t in related %}<a class="btn" href="/learn/{{ student.id }}/tasks/{{ t.id }}">{{ t.step }}. {{ t.title }}</a>{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

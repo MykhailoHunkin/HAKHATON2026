@@ -1,0 +1,48 @@
+{% macro initials(name) -%}
+{%- set parts = (name or "?").split() -%}{{ (parts[0][0] ~ (parts[-1][0] if parts|length > 1 else "")) | upper }}
+{%- endmacro %}
+
+{% macro mode(live, model) -%}
+<div class="mode" title="{{ 'Connected to the hackathon LLM' if live else 'No API key: offline tutor built from course data' }}">
+  <span class="dot {{ 'on' if live }}"></span>{{ ("Live AI · " ~ model) if live else "Offline tutor" }}
+</div>
+{%- endmacro %}
+
+{% macro difficulty(value) -%}<span class="tag {{ value|lower }}">{{ value }}</span>{%- endmacro %}
+
+{% macro status(value) -%}
+{%- set cls = {"On track": "ok", "Needs attention": "bad", "Inactive": "warn", "completed": "ok", "active": "warn", "draft": "", "new": ""}.get(value, "") -%}
+<span class="tag {{ cls }}">{{ value | capitalize if value in ("completed", "active", "draft", "new") else value }}</span>
+{%- endmacro %}
+
+{% macro flow(lesson) -%}
+<div class="flow" aria-label="Diagram: {{ lesson.title }}">
+  {% for node in lesson.diagram_nodes() %}{% if not loop.first %}<span class="arrow">→</span>{% endif %}<span class="node">{{ node }}</span>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro attachment(att) -%}
+{%- set lesson = material_by_id(att.material_id) if att else None -%}
+{% if lesson %}
+<div class="attachment">
+  {% if att.kind == "diagram" %}
+  <div class="small muted">Diagram · {{ lesson.title }}</div>
+  {{ flow(lesson) }}
+  {% else %}
+  <div class="small muted">Worked example on a different problem · {{ lesson.example.title }}</div>
+  <pre class="code"><code>{{ lesson.example.code }}</code></pre>
+  <div class="small muted">Output</div>
+  <pre class="code"><code>{{ lesson.example.output }}</code></pre>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro message(item) -%}
+{%- set m = item.message -%}
+<div class="msg {{ 'student' if m.role == 'student' else 'assistant' }}">
+  {{ m.content | md }}
+  {% if item.attachment %}{{ attachment(item.attachment) }}{% endif %}
+  {% if m.role == "assistant" and m.guard_verdict and m.guard_verdict != "ok" %}<div class="meta">guard: {{ m.guard_verdict }}</div>{% endif %}
+</div>
+{%- endmacro %}

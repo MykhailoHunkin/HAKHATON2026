@@ -61,7 +61,7 @@ def main(argv: list[str]) -> int:
         if turn_status != 200 or not turn.get("assistant_message", {}).get("content"):
             failures.append(f"chat turn: {turn_status} {turn}")
 
-    for path in ("/", "/docs"):
+    for path in ("/", "/teach", "/classic", "/docs"):
         try:
             with urllib.request.urlopen(f"{base}{path}", timeout=TIMEOUT) as response:
                 if response.status != 200:

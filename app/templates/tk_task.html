@@ -1,0 +1,244 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="small muted" href="/learn/{{ student.id }}/tasks">← All tasks</a>
+    <h1>{{ task.title }}</h1>
+    <div class="row small">
+      {% if task.step %}<span class="muted">Step {{ task.step }} of 8</span>{% else %}<span class="tag ai">AI practice</span>{% endif %}
+      {{ ui.difficulty(task.difficulty) }}<span class="tag">{{ task.topic }}</span><span class="tag">{{ task.xp }} XP</span>
+      {% if deadline %}<span class="tag warn">due {{ deadline }}</span>{% endif %}
+      {{ ui.status(state.status) }}
+    </div>
+  </div>
+</div>
+
+<div class="task-layout">
+  <div>
+    <div class="tabs" role="tablist">
+      {% for t in tabs %}
+      <button type="button" role="tab" data-tab="{{ t }}" class="{{ 'is-active' if tab == t }}">
+        {% if t == "hints" %}Hints (<span id="hint-count">{{ state.hints_used }}</span>/{{ max_hints }}){% elif t == "tests" %}Tests ({{ task.tests|length }}){% else %}{{ t | capitalize }}{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+
+    <section class="panel card chat {{ 'hidden' if tab != 'chat' }}" data-panel="chat">
+      <div class="chat-log" id="chat-log">
+        {% for item in chat %}{{ ui.message(item) }}{% endfor %}
+      </div>
+      <div id="typing" class="typing hidden">Tutor is thinking…</div>
+      <div class="chips" id="action-chips">
+        <button class="chip" type="button" data-action="hint">💡 Hint (<span id="hint-next">{{ state.next_hint if state.hints_used < max_hints else max_hints }}</span>/{{ max_hints }})</button>
+        <button class="chip" type="button" data-action="simpler">Explain simpler</button>
+        <button class="chip" type="button" data-action="diagram">Diagram</button>
+        <button class="chip" type="button" data-action="check">Check my code</button>
+        <button class="chip" type="button" data-action="example">Show worked example</button>
+        <button class="chip" type="button" data-action="teach">Teach mode</button>
+        <button class="chip" type="button" data-action="similar">Create similar task</button>
+        <button class="chip nudge hidden" type="button" id="idle-nudge" data-action="hint" data-idle="1">Need a hint?</button>
+      </div>
+      <div class="chips">
+        {% for qp in task.quick_prompts %}<button class="chip" type="button" data-prompt="{{ qp }}">{{ qp }}</button>{% endfor %}
+      </div>
+      <form class="chat-form" id="chat-form"
+            hx-post="{{ base }}/chat" hx-target="#chat-log" hx-swap="beforeend" hx-include="#editor"
+            hx-indicator="#typing" hx-on::after-request="this.reset(); tk.scrollChat()">
+        <textarea name="text" id="chat-text" rows="1" placeholder="Ask the tutor… (Enter to send, Shift+Enter for a new line)" required></textarea>
+        <input type="hidden" name="action" value="message">
+        <button class="btn btn-accent" type="submit">Send</button>
+      </form>
+      <form id="action-form" class="hidden" hx-post="{{ base }}/chat" hx-target="#chat-log" hx-swap="beforeend"
+            hx-include="#editor" hx-indicator="#typing" hx-on::after-request="tk.scrollChat()">
+        <input type="hidden" name="action" id="action-input" value="hint">
+        <input type="hidden" name="idle" id="idle-input" value="">
+      </form>
+    </section>
+
+    <section class="panel card stack {{ 'hidden' if tab != 'description' }}" data-panel="description">
+      <h2>🎯 Goal</h2>
+      <p>{{ task.goal }}</p>
+      {% for d in task.description %}<p class="muted">{{ d }}</p>{% endfor %}
+      <h2>Requirements</h2>
+      <ul>{% for r in task.requirements %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% if task.examples %}
+      <h2>Examples</h2>
+      <table><thead><tr><th>Call</th><th>Result</th></tr></thead><tbody>
+        {% for e in task.examples %}<tr><td class="mono">{{ e.call }}</td><td class="mono">{{ e.result }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+      <p class="muted small">Functions to write: {% for f in task.function_names %}<code>{{ f }}</code> {% endfor %}</p>
+    </section>
+
+    <section class="panel card stack {{ 'hidden' if tab != 'hints' }}" data-panel="hints">
+      <div id="hints-panel">{% include "partials/tk_hints.html" %}</div>
+    </section>
+
+    <section class="panel card stack {{ 'hidden' if tab != 'tests' }}" data-panel="tests">
+      <div class="row between">
+        <h2>🧪 Tests</h2>
+        <button class="btn btn-accent" type="button" data-run="tests">▶ Run tests</button>
+      </div>
+      <div id="test-results">{% include "partials/tk_tests.html" %}</div>
+    </section>
+
+    <section class="panel card stack {{ 'hidden' if tab != 'resources' }}" data-panel="resources">
+      <h2>📚 Lessons for this task</h2>
+      {% for lesson in lessons %}
+      <div class="card tight">
+        <div class="row between"><strong>{{ lesson.title }}</strong><span class="muted small">{{ lesson.minutes }} min</span></div>
+        <p class="muted small">{{ lesson.intro }}</p>
+        <a href="/learn/{{ student.id }}/materials/{{ lesson.id }}">Open lesson →</a>
+        {% for d in lesson.docs %} · <a href="{{ d.url }}" target="_blank" rel="noopener">{{ d.title }}</a>{% endfor %}
+      </div>
+      {% else %}<p class="muted">No lessons linked.</p>{% endfor %}
+      <h2>✉ Ask your teacher</h2>
+      <form method="post" action="{{ base }}/question" class="stack">
+        <textarea name="body" rows="2" placeholder="Your question for the teacher…" required></textarea>
+        <button class="btn">Send question</button>
+      </form>
+      {% for q in questions %}
+      <div class="card tight small"><strong>You:</strong> {{ q.body }}<br>
+        {% if q.reply %}<span class="badge-pass">Teacher:</span> {{ q.reply }}{% else %}<span class="muted">Waiting for a reply…</span>{% endif %}</div>
+      {% endfor %}
+    </section>
+
+    <section class="panel card stack {{ 'hidden' if tab != 'solution' }}" data-panel="solution">
+      <div class="row between">
+        <h2>✍ Your solution</h2>
+        <div class="row">
+          <span class="muted small" id="save-state"></span>
+          <button class="btn" type="button" data-run="code">▶ Run</button>
+          <button class="btn btn-accent" type="button" data-run="tests">Run tests</button>
+        </div>
+      </div>
+      <textarea class="editor" id="editor" name="code" spellcheck="false" aria-label="Code editor">{{ state.current_code }}</textarea>
+      <div class="console" id="console">Output appears here.</div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <div class="card stack" id="side-progress">
+      <h3>Progress</h3>
+      <div class="row">{{ charts.ring(state.progress, 96, 10) }}
+        <div class="small stack" style="margin:0">
+          <div>Tests: <strong id="side-passed">{{ (state.last_run.passed if state.last_run else 0) }}/{{ task.tests|length }}</strong></div>
+          <div>Hints: <strong id="side-hints">{{ state.hints_used }}/{{ max_hints }}</strong> <span class="muted">(−15% XP each)</span></div>
+          <div>Runs: <strong id="side-runs">{{ state.runs }}</strong> · failed <span id="side-failed">{{ state.failed_runs }}</span></div>
+        </div>
+      </div>
+      {% if state.status == "completed" %}<div class="notice ok">🎉 Completed · +{{ state.xp_earned }} XP</div>{% endif %}
+    </div>
+    <div class="card stack small">
+      <h3>How Tukey helps</h3>
+      <p class="muted">I never write the solution. Hints fade from a direction to a concrete step. Tests run in your browser.</p>
+      {% if not pyodide_url %}<div class="notice">Code runner is off on this server: set <code>PYODIDE_URL</code> to enable running tests in the browser.</div>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/tk_runner.html" %}
+<script>
+window.tk = window.tk || {};
+(function () {
+  const tests = {{ task.public().tests | tojson }};
+  const base = {{ base | tojson }};
+  const editor = document.getElementById("editor");
+  const log = document.getElementById("chat-log");
+  tk.scrollChat = () => { log.scrollTop = log.scrollHeight; };
+  tk.scrollChat();
+
+  function showTab(name) {
+    document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("is-active", b.dataset.tab === name));
+    document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== name));
+    history.replaceState(null, "", "?tab=" + name);
+    if (name === "chat") tk.scrollChat();
+  }
+  tk.showTab = showTab;
+  document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+  tk.act = function (action, idle) {
+    if (action === "similar") {
+      const f = document.createElement("form");
+      f.method = "post"; f.action = "/learn/{{ student.id }}/practice";
+      f.innerHTML = '<input name="task_id" value="{{ task.id }}">';
+      document.body.appendChild(f); f.submit(); return;
+    }
+    document.getElementById("action-input").value = action;
+    document.getElementById("idle-input").value = idle ? "true" : "";
+    showTab("chat");
+    htmx.trigger("#action-form", "submit");
+    document.getElementById("idle-nudge").classList.add("hidden");
+  };
+  document.querySelectorAll("[data-action]").forEach(b => b.addEventListener("click", () => tk.act(b.dataset.action, b.dataset.idle)));
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-tk-action]");
+    if (b) tk.act(b.dataset.tkAction);
+  });
+
+  const text = document.getElementById("chat-text");
+  document.querySelectorAll("[data-prompt]").forEach(b => b.addEventListener("click", () => {
+    text.value = b.dataset.prompt; htmx.trigger("#chat-form", "submit");
+  }));
+  text.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (text.value.trim()) htmx.trigger("#chat-form", "submit"); }
+  });
+
+  let idleTimer;
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => document.getElementById("idle-nudge").classList.remove("hidden"), 60000);
+  }
+  ["keydown", "click"].forEach(ev => document.addEventListener(ev, resetIdle));
+  resetIdle();
+
+  editor.addEventListener("keydown", e => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = editor.selectionStart;
+      editor.setRangeText("    ", s, editor.selectionEnd, "end");
+    }
+  });
+  let saveTimer;
+  const saveState = document.getElementById("save-state");
+  editor.addEventListener("input", () => {
+    saveState.textContent = "editing…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const body = new URLSearchParams({ code: editor.value });
+      const r = await fetch(base + "/code", { method: "POST", body });
+      saveState.textContent = r.ok ? "saved" : "not saved";
+    }, 1200);
+  });
+
+  const consoleEl = document.getElementById("console");
+  async function run(withTests) {
+    if (!tk.runner) { consoleEl.textContent = "Code runner is off on this server (PYODIDE_URL is not set)."; return; }
+    consoleEl.textContent = "Running…";
+    const result = await tk.runner.run(editor.value, withTests ? tests : []);
+    consoleEl.textContent = (result.stdout || "") + (result.error ? "\n" + result.error : "") || "(no output)";
+    if (!withTests) return;
+    const r = await fetch(base + "/runs", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...result, code: editor.value }),
+    });
+    const box = document.getElementById("test-results");
+    box.innerHTML = await r.text();
+    htmx.process(box);
+    const info = box.querySelector("[data-run-summary]");
+    if (info) {
+      document.getElementById("side-passed").textContent = info.dataset.passed + "/" + info.dataset.total;
+      document.getElementById("side-runs").textContent = info.dataset.runs;
+      document.getElementById("side-failed").textContent = info.dataset.failed;
+      if (info.dataset.completedNow === "true") { showTab("chat"); tk.act("why"); return; }
+    }
+    showTab("tests");
+  }
+  document.querySelectorAll("[data-run]").forEach(b => b.addEventListener("click", () => run(b.dataset.run === "tests")));
+})();
+</script>
+{% endblock %}

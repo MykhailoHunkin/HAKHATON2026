@@ -1,0 +1,8 @@
+<div class="stack">
+  <p><strong>{{ summary.headline }}</strong></p>
+  <div class="grid g2">
+    <div><h3>Insights</h3><ul>{% for i in summary.insights %}<li>{{ i }}</li>{% endfor %}</ul></div>
+    <div><h3>Actions for the next lesson</h3><ul>{% for a in summary.actions %}<li>{{ a }}</li>{% endfor %}</ul></div>
+  </div>
+  <div class="muted small">{{ "Written by the AI from class data" if mode == "live" else "Built from class statistics (offline)" }}</div>
+</div>

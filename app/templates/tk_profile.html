@@ -1,0 +1,63 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+{% set unlocked = progress.unlocked() %}
+{% set series = progress.activity_series(30) %}
+<div class="page-head">
+  <div class="row">
+    <span class="avatar" style="width:56px;height:56px;font-size:1.1rem">{{ ui.initials(student.name) }}</span>
+    <div><h1>{{ student.name }}</h1><p>{{ progress.level }} · {{ progress.xp }} XP · 🔥 {{ progress.streak() }}-day streak</p></div>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="card"><div class="kpi">{{ progress.completed|length }}</div><div class="kpi-label">Tasks completed</div></div>
+  <div class="card"><div class="kpi">{{ progress.course_progress }}%</div><div class="kpi-label">Course progress</div></div>
+  <div class="card"><div class="kpi">{{ progress.hints_used }}</div><div class="kpi-label">Hints used</div></div>
+  <div class="card"><div class="kpi">{{ unlocked|length }}/{{ achievements|length }}</div><div class="kpi-label">Achievements</div></div>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card stack">
+    <h2>🧠 Knowledge by topic</h2>
+    <div class="grid g3">
+      {% for m in progress.topic_mastery() %}
+      <div class="stack" style="text-align:center">{{ charts.ring(m.pct, 92, 9) }}<div class="small">{{ m.topic }}<div class="muted">{{ m.done }}/{{ m.total }}</div></div></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card stack">
+    <h2>📈 Last 30 days</h2>
+    {{ charts.bars(series | map(attribute=1) | list, series | map(attribute=0) | map("string") | list) }}
+    <h2>🤖 About you</h2>
+    <div hx-get="/learn/{{ student.id }}/profile/insight" hx-trigger="load" hx-swap="outerHTML"><p class="muted">The tutor is writing your profile…</p></div>
+  </section>
+</div>
+
+<section class="card stack" id="achievements" style="margin-top:1rem">
+  <h2>🏆 Achievements</h2>
+  <div class="achievements">
+    {% set ids = unlocked | map(attribute="id") | list %}
+    {% for a in achievements %}
+    <div class="ach {{ '' if a.id in ids else 'locked' }}"><div class="icon">{{ a.icon }}</div><strong>{{ a.title }}</strong><div class="muted small">{{ a.description }}</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card stack">
+    <h2>🕒 Recent activity</h2>
+    <ul class="log">
+      {% for item in progress.log[:10] %}<li><span>{{ item.icon }}</span><span class="grow">{{ item.text }}</span><span class="muted small">{{ item.at | ago }}</span></li>
+      {% else %}<li class="muted">No activity yet.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card stack">
+    <h2>🧭 Recommendations</h2>
+    <ul>{% for r in progress.recommendations() %}<li>{{ r }}</li>{% else %}<li class="muted">Solve your first task to get recommendations.</li>{% endfor %}</ul>
+    {% set kinds = progress.mistake_kinds().most_common(5) %}
+    {% if kinds %}<h2>Mistake types</h2>{{ charts.hbars(kinds) }}{% endif %}
+  </section>
+</div>
+{% endblock %}

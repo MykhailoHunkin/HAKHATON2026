@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     profile_min_messages: int = 6
     guard_threshold: float = 0.5
 
+    pyodide_url: str = ""
+
     @property
     def llm_is_mock(self) -> bool:
         return self.llm_provider.lower() == "mock"

@@ -1,0 +1,37 @@
+{% extends "tk_base.html" %}
+{% import "partials/tk_macros.html" as ui %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Tasks</h1><p>Eight steps from variables to search algorithms, plus your own AI practice tasks.</p></div>
+  <form method="post" action="/learn/{{ student.id }}/practice"><button class="btn btn-accent">✨ Create AI practice</button></form>
+</div>
+<div class="row between">
+  <div class="tabs">
+    {% for f in ("active", "completed", "drafts") %}
+    <a href="?filter={{ f }}" class="{{ 'is-active' if filter == f }}">{{ f | capitalize }} <span class="muted">{{ counts[f] }}</span></a>
+    {% endfor %}
+  </div>
+  <form method="get" class="row" style="min-width:260px">
+    <input type="hidden" name="filter" value="{{ filter }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search tasks…" aria-label="Search tasks">
+  </form>
+</div>
+<div class="task-list">
+  {% for s in items %}
+  <a class="card task-item" href="/learn/{{ student.id }}/tasks/{{ s.task.id }}">
+    <span class="step">{{ s.task.step or "✨" }}</span>
+    <div class="grow">
+      <div class="row"><strong>{{ s.task.title }}</strong>{{ ui.difficulty(s.task.difficulty) }}<span class="tag">{{ s.task.topic }}</span>{% if deadlines.get(s.task.id) %}<span class="tag warn">due {{ deadlines[s.task.id] }}</span>{% endif %}</div>
+      <div class="muted small">{{ s.task.summary }}</div>
+    </div>
+    <div style="width:180px" class="small">
+      <div class="row between muted"><span>{{ ui.status(s.status) }}</span><span>{{ s.task.xp }} XP</span></div>
+      <div class="bar" style="margin-top:.4rem"><span style="width:{{ s.progress }}%"></span></div>
+    </div>
+  </a>
+  {% else %}
+  <p class="muted">No tasks here{% if q %} for “{{ q }}”{% endif %}.</p>
+  {% endfor %}
+</div>
+{% endblock %}

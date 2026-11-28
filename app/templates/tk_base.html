@@ -1,0 +1,59 @@
+{% import "partials/tk_macros.html" as ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tukey Tutor{% endblock %} · Tukey Tutor</title>
+  <link rel="stylesheet" href="/static/css/tukey.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous" defer></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    {% if role == "teacher" %}
+    <a class="brand" href="/teach">Tukey Tutor <span class="tag ai">AI</span></a>
+    <nav class="nav">
+      <a href="/teach" class="{{ 'is-active' if active == 'home' }}">🏠 <span>Home</span></a>
+      <a href="/teach/students" class="{{ 'is-active' if active == 'students' }}">👥 <span>Students</span></a>
+      <a href="/teach/tasks" class="{{ 'is-active' if active == 'tasks' }}">📋 <span>Tasks</span></a>
+      <a href="/teach/materials" class="{{ 'is-active' if active == 'materials' }}">📚 <span>Materials</span></a>
+      <a href="/teach/analytics" class="{{ 'is-active' if active == 'analytics' }}">📈 <span>Analytics</span>{% if open_questions %}<span class="count">{{ open_questions }}</span>{% endif %}</a>
+    </nav>
+    <div class="side-foot">
+      {{ ui.mode(llm_live, llm_model) }}
+      <a class="switch" href="/">↺ Switch role</a>
+      <div class="me">
+        <div class="row">
+          <span class="avatar">{{ ui.initials(teacher.name if teacher else "Teacher") }}</span>
+          <div class="grow"><strong>{{ teacher.name if teacher else "Teacher" }}</strong><div class="muted small">Python teacher</div></div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <a class="brand" href="/learn/{{ student.id }}">Tukey Tutor <span class="tag ai">AI</span></a>
+    <nav class="nav">
+      <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">🏠 <span>Home</span></a>
+      <a href="/learn/{{ student.id }}/tasks" class="{{ 'is-active' if active == 'tasks' }}">📋 <span>Tasks</span></a>
+      <a href="/learn/{{ student.id }}/materials" class="{{ 'is-active' if active == 'materials' }}">📚 <span>Materials</span></a>
+      <a href="/learn/{{ student.id }}/profile" class="{{ 'is-active' if active == 'profile' }}">👤 <span>Profile</span></a>
+    </nav>
+    <div class="side-foot">
+      {{ ui.mode(llm_live, llm_model) }}
+      <a class="switch" href="/">↺ Switch role</a>
+      <a class="me" href="/learn/{{ student.id }}/profile">
+        <div class="row">
+          <span class="avatar">{{ ui.initials(student.name) }}</span>
+          <div class="grow"><strong>{{ student.name.split(" ")[0] }} · Python</strong><div class="muted small">{{ progress.level }} · {{ progress.xp }} XP</div></div>
+        </div>
+        <div class="row small" style="margin-top:.5rem"><div class="bar grow"><span style="width:{{ progress.course_progress }}%"></span></div><span class="muted">{{ progress.course_progress }}%</span></div>
+      </a>
+    </div>
+    {% endif %}
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>
