@@ -69,9 +69,6 @@ pre.code code { background: none; border: 0; padding: 0; }
 .logout-form .switch { width: 100%; text-align: left; border: 0; background: transparent; font: inherit; cursor: pointer; }
 .logout-form .switch:hover { color: var(--text); }
 
-/* The student workspace focuses on the tutor and profile; legacy task links stay available by URL. */
-.sidebar:has(a[href^="/learn/"]) .nav a[href*="/tasks"],
-.sidebar:has(a[href^="/learn/"]) .nav a[href*="/materials"] { display: none; }
 .student-chat-page { display: block; min-height: calc(100vh - 3.2rem); }
 body:has(.student-chat-page) { background: radial-gradient(circle at 70% 0, #17251d 0, var(--bg) 34rem); }
 .chat-history { border-right: 1px solid var(--line); padding-right: 1rem; }
