@@ -111,3 +111,15 @@ precision ≥ 0.9. Падение = регресс продукта.
 реестр задач — [docs/tasks/](docs/tasks/), решения — [docs/DECISIONS.md](docs/DECISIONS.md).
 
 Ветка = задача: `task/T-NNNN-slug`. В `main` только через PR и зелёный `all-green`.
+
+## Прототип SkillForge (`skillforge/`)
+
+Отдельный веб-прототип на Next.js + TypeScript (задача T-0002): уроки логической цепочкой, авто-выбор уровня, лестница подсказок 1-2-3 без готовых ответов, «Я застрял» → учителю, карточки навыков, стрик и ачивки, панель учителя с ошибками по шагам и ИИ-сводкой. Не зависит от Python-приложения.
+
+```bash
+cd skillforge
+npm install
+npm run dev   # http://localhost:3000
+```
+
+Подробности и демо-сценарий — в `skillforge/README.md`.
