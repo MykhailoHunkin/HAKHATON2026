@@ -11,4 +11,7 @@
 - 2026-11-28 — T-0001 — Стенда нет; смоук идёт против `docker`-независимого сервера в раннере, демо — с одной машины QA — Docker на машинах команды не установлен.
 - 2026-11-28 — T-0001 — Первый push в `main` (bootstrap-коммит) сделан напрямую, до включения ruleset — репозиторий пустой, PR создать не из чего. Ruleset включается сразу после первого прогона CI, чтобы check `all-green` уже существовал.
 - 2026-11-28 — T-0001 — `require_code_owner_review: false` в ruleset — `CODEOWNERS` содержит заглушку `@OWNER`; включаем после подстановки реальных логинов, иначе мержи зависнут.
+- 2026-11-28 — T-0001 — Версии actions подняты до `checkout@v7` / `setup-python@v7` / `gitleaks-action@v3` / `github-script@v9` — Node 20 снят с раннеров GitHub 2026-09-16, старые мажоры падают без флага `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION`.
+- 2026-11-28 — T-0001 — `GITLEAKS_ENABLE_COMMENTS: 'false'` в `ci.yml` — workflow работает с `permissions: contents: read`, комментарий в PR от gitleaks даёт 403 и красит job.
+- 2026-11-28 — T-0001 — `pre-push` пропускает push в `main` только когда `remote_sha` из одних нулей (ветки в remote нет) — иначе bootstrap-пуш невозможен, а документация его требует.
 
