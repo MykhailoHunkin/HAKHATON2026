@@ -95,6 +95,18 @@ def test_student_pages_render_and_never_show_reference(client, demo) -> None:
         _assert_no_reference(response.text, url)
 
 
+def test_student_sidebar_keeps_tasks_and_materials_visible(client, student) -> None:
+    """The links must be both rendered and not hidden by CSS."""
+    page = client.get(f"/learn/{student.id}").text
+    for path in ("/tasks", "/materials", "/profile"):
+        assert f'href="/learn/{student.id}{path}"' in page
+
+    css = client.get("/static/css/tukey.css").text
+    # A rule like this hid the two links while the HTML still contained them.
+    for marker in ("/tasks", "/materials"):
+        assert f'a[href*="{marker}"]' not in css, f"CSS hides the {marker} nav link"
+
+
 def test_teacher_pages_render(client, demo) -> None:
     for url in ("/teach", "/teach?status=Needs%20attention", "/teach/students?q=an", f"/teach/students/{demo[0].id}",
                 "/teach/tasks", "/teach/materials", "/teach/analytics", "/teach/analytics?task=loops", "/teach/summary"):
