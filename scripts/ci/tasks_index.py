@@ -28,6 +28,7 @@ class Task:
     updated: str
     ref: str
     last_note: str
+    touched: int = 0
 
 
 def git(*args: str) -> str:
@@ -37,6 +38,12 @@ def git(*args: str) -> str:
         )
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+def _touched(ref: str, path: str) -> int:
+    """Время последнего коммита, менявшего файл задачи в этой ветке."""
+    stamp = git("log", "-1", "--format=%ct", ref, "--", path).strip()
+    return int(stamp) if stamp.isdigit() else 0
 
 
 def parse_front(text: str) -> dict[str, str]:
@@ -68,7 +75,7 @@ def refs() -> list[str]:
         if not name or name.endswith("/HEAD"):
             continue
         if name.startswith("origin/"):
-            name = name[len("origin/"):]
+            name = name[len("origin/") :]
         out.append(name)
     return sorted(set(out))
 
@@ -95,11 +102,22 @@ def collect() -> list[Task]:
                 updated=meta.get("updated", meta.get("created", "")),
                 ref=ref,
                 last_note=last_journal_line(content),
+                touched=_touched(ref, path.strip()),
             )
             known = tasks.get(task_id)
-            if known is None or (task.updated, ref == "main") > (known.updated, known.ref == "main"):
+            if known is None or _rank(task) > _rank(known):
                 tasks[task_id] = task
     return [tasks[k] for k in sorted(tasks)]
+
+
+def _rank(task: Task) -> tuple[int, int]:
+    """Свежесть записи: время коммита файла, затем приоритет main при равенстве.
+
+    Дата `updated` в шапке задачи имеет дневную точность, поэтому одинаковые даты на ветке и в
+    `main` не различаются — раньше из-за этого всегда выигрывал `main` и статус с
+    ветки был не виден.
+    """
+    return (task.touched, int(task.ref == "main"))
 
 
 def main() -> int:

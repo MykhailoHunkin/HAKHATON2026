@@ -1,12 +1,12 @@
 ---
 id: T-0001
 title: Bootstrap: каркас проекта, CI и правила работы
-status: on_stage
+status: merged
 branch: task/T-0001-bootstrap
-owner: mike
+owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
+stage_sha: ae440dd
 pr:
 ---
 
@@ -23,9 +23,9 @@ CI в `.github/workflows/ci.yml`, реестр задач, защита `main`.
 - [x] `scripts/db/guard.py` отказывает на чужом хосте и на `*_local`/`*_ci`
 - [x] `scripts/ci/guard.py` проверяет имя ветки и файл задачи
 - [x] `scripts/ci/tasks_index.py` строит сводку и выдаёт следующий номер
-- [ ] CI на GitHub зелёный (`all-green`)
-- [ ] Ruleset `protect-main` включён, прямой push в `main` отклонён
-- [ ] PR смержен squash-ом, post-merge прошёл
+- [x] CI на GitHub зелёный (`all-green`)
+- [x] Ruleset `protect-main` включён, прямой push в `main` отклонён
+- [x] Задача попала в `main` bootstrap-пушем (правило `pre-push` разрешает первое создание `main`), `post-merge` прошёл
 
 ## Контекст
 
@@ -39,3 +39,4 @@ LLM — за абстракцией `LLMProvider`; на хакатоне `LLM_PR
 ## Журнал итераций
 
 - 2026-11-28 — создана; каркас приложения, тесты, миграция, скрипты guard/lint/index.
+- 2026-11-28 — CI зелёный, ruleset protect-main включён (id 28292885), прямой push в main отклоняется (GH013); задача попала в main bootstrap-пушем, без PR.
