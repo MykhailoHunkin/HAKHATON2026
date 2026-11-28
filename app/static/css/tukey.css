@@ -65,6 +65,9 @@ pre.code code { background: none; border: 0; padding: 0; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
 .dot.on { background: var(--accent); box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
 .switch { font-size: .8rem; color: var(--muted); padding: 0 .5rem; }
+.logout-form { margin: 0; }
+.logout-form .switch { width: 100%; text-align: left; border: 0; background: transparent; font: inherit; cursor: pointer; }
+.logout-form .switch:hover { color: var(--text); }
 
 .main { flex: 1; min-width: 0; padding: 1.6rem 2rem 3rem; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
@@ -202,3 +205,32 @@ td .row { flex-wrap: nowrap; }
 .students-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .5rem; max-height: 360px; overflow-y: auto; }
 .students-pick a { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--line); border-radius: 12px; padding: .5rem .7rem; color: var(--text); background: var(--bg-2); }
 .students-pick a:hover { border-color: var(--accent); text-decoration: none; }
+
+.auth-page { background: radial-gradient(circle at 50% 0, #17251b 0, var(--bg) 42rem); }
+.auth-shell { width: min(100% - 2rem, 460px); margin: 0 auto; padding: 10vh 0 2rem; }
+.auth-brand { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: 1.1rem; font-weight: 800; margin-bottom: 2rem; }
+.auth-card { background: rgba(20, 20, 22, .94); border: 1px solid #303036; border-radius: 22px; padding: 2rem; box-shadow: 0 22px 70px rgba(0, 0, 0, .3); }
+.auth-heading { margin-bottom: 1.5rem; }
+.auth-kicker { color: var(--accent-2); font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.auth-heading h1 { font-size: 2rem; margin: .35rem 0 .45rem; }
+.role-picker { display: grid; gap: .75rem; }
+.role-card { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; padding: 1rem; text-align: left; color: var(--text); background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; font: inherit; cursor: pointer; transition: .15s ease; }
+.role-card:hover { border-color: var(--accent); background: #151d17; transform: translateY(-1px); }
+.role-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(34, 197, 94, .12); font-size: 1.25rem; }
+.role-card strong, .role-card small { display: block; }
+.role-card small { color: var(--muted); font-size: .78rem; margin-top: .2rem; }
+.role-arrow { color: var(--accent-2); font-size: 1.2rem; }
+.auth-form { display: grid; gap: .55rem; }
+.auth-choice { display: flex; gap: .25rem; padding: .25rem; margin-bottom: .8rem; background: var(--bg-2); border-radius: 10px; }
+.choice-tab { flex: 1; padding: .5rem; border: 0; border-radius: 8px; color: var(--muted); background: transparent; font: inherit; font-size: .85rem; cursor: pointer; }
+.choice-tab.is-active { color: var(--text); background: var(--panel-2); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.auth-form label { color: var(--muted); font-size: .82rem; margin-top: .35rem; }
+.auth-form input { padding: .75rem .85rem; }
+.selected-role { font-size: 1.1rem; font-weight: 700; margin: .3rem 0 .5rem; }
+.back-link { justify-self: start; color: var(--muted); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.back-link:hover { color: var(--text); }
+.auth-submit { width: 100%; margin-top: .8rem; padding: .75rem; }
+.auth-note, .auth-footer { color: var(--muted); text-align: center; font-size: .75rem; }
+.auth-note { margin: .7rem 0 0; }
+.auth-footer { margin-top: 1.3rem; }
+.auth-error { padding: .7rem .85rem; margin-bottom: 1rem; border: 1px solid rgba(239, 68, 68, .45); border-radius: 10px; color: #fca5a5; background: rgba(239, 68, 68, .1); font-size: .85rem; }

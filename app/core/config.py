@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     app_env: str = "local"
     database_url: str = "sqlite+pysqlite:///./ai_tutor_local.sqlite3"
     auto_create_tables: bool = True
+    session_secret: str = "local-development-secret-change-me"
 
     llm_provider: str = "mock"
     llm_base_url: str = "https://api.telit-hackathon2026.com/v1"

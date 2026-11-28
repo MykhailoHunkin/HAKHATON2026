@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -35,6 +35,18 @@ def init_db() -> None:
     from app.models import Base
 
     Base.metadata.create_all(bind=get_engine())
+    _ensure_auth_column()
+
+
+def _ensure_auth_column() -> None:
+    """Keep the bundled SQLite database usable after adding password auth."""
+    engine = get_engine()
+    if "users" not in inspect(engine).get_table_names():
+        return
+    columns = {column["name"] for column in inspect(engine).get_columns("users")}
+    if "password_hash" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
 
 
 def reset_caches() -> None:

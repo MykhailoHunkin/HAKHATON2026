@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.core import charts
+from app.core.auth import hash_password, verify_password
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.markdown import render as render_md
@@ -102,7 +103,93 @@ def _student_ctx(db: Session, service: TukeyService, student: User, active: str)
 @router.get("/", response_class=HTMLResponse)
 def welcome(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     st.ensure_course(db)
-    return _render(request, "tk_welcome.html", {"students": st.students(db), "teacher": st.teacher(db)}, settings)
+    if request.session.get("user_id"):
+        user = db.get(User, request.session["user_id"])
+        if user and user.role == "teacher":
+            return RedirectResponse("/teach", status_code=303)
+        if user and user.role == "student":
+            return RedirectResponse(f"/learn/{user.id}", status_code=303)
+    return _render(request, "tk_welcome.html", {"error": None, "selected_role": ""}, settings)
+
+
+@router.post("/auth/login")
+def login(
+    request: Request,
+    role: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    role = role.strip().lower()
+    email = email.strip().lower()
+    error = None
+    user = db.query(User).filter(User.email == email, User.role == role).first()
+    if role not in {"student", "teacher"}:
+        error = "Выберите роль для входа."
+    elif user is None:
+        error = "Пользователь с такой почтой не найден."
+    elif len(password) < 6:
+        error = "Пароль должен содержать минимум 6 символов."
+    elif user.password_hash and not verify_password(password, user.password_hash):
+        error = "Неверная почта или пароль."
+    else:
+        if not user.password_hash:
+            user.password_hash = hash_password(password)
+            db.commit()
+        request.session.clear()
+        request.session["user_id"] = user.id
+        request.session["role"] = user.role
+        return RedirectResponse("/teach" if role == "teacher" else f"/learn/{user.id}", status_code=303)
+
+    return _render(request, "tk_welcome.html", {"error": error, "selected_role": role}, get_settings())
+
+
+@router.post("/auth/register")
+def register(
+    request: Request,
+    role: str = Form(...),
+    name: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    password_confirmation: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    role = role.strip().lower()
+    name = name.strip()
+    email = email.strip().lower()
+    error = None
+    if role not in {"student", "teacher"}:
+        error = "Choose a role to continue."
+    elif not name:
+        error = "Enter your name."
+    elif db.query(User).filter(User.email == email).first() is not None:
+        error = "An account with this email already exists."
+    elif len(password) < 6:
+        error = "Password must contain at least 6 characters."
+    elif password != password_confirmation:
+        error = "Passwords do not match."
+    else:
+        user = User(name=name, email=email, role=role, password_hash=hash_password(password))
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        request.session.clear()
+        request.session["user_id"] = user.id
+        request.session["role"] = user.role
+        return RedirectResponse("/teach" if role == "teacher" else f"/learn/{user.id}", status_code=303)
+
+    return _render(
+        request,
+        "tk_welcome.html",
+        {"error": error, "selected_role": role, "auth_mode": "register", "name": name, "email": email},
+        get_settings(),
+    )
+
+
+@router.post("/auth/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", status_code=303)
 
 
 @router.post("/demo/seed")
