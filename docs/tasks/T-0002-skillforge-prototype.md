@@ -7,7 +7,7 @@ owner: tukovsky
 created: 2026-11-28
 updated: 2026-11-28
 stage_sha:
-pr:
+pr: https://github.com/MykhailoHunkin/HAKHATON2026/pull/5
 ---
 
 ## Цель
@@ -33,3 +33,4 @@ pr:
 
 - 2026-11-28 — создана; перенос готового прототипа из `tukovsky/hackathon` (ветка `claude/admiring-goodall-3vg2ar`).
 - 2026-11-28 — локально: `npm run lint` и `npm run build` в `skillforge/` зелёные; `ruff`, unit, integration и eval Python-проекта зелёные; `guard.py` и `forbidden_files.py` ok. Сквозной сценарий в браузере (ученик → урок → подсказки → «Я застрял» → учитель → задание → ответ) пройден. Прототип запущен у владельца на Windows. CI в форке не запускался (Actions на форке выключены) — ждём запуск в PR.
+- 2026-11-28 — PR MykhailoHunkin/HAKHATON2026#5. CI в форке (ручной запуск 46153255685): guard, lint, test, db-migrations, secrets-scan, smoke, all-green — зелёные.
