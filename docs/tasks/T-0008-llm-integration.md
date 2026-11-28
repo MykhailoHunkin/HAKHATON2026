@@ -1,13 +1,13 @@
 ---
 id: T-0008
 title: Реальная интеграция LLM-провайдера хакатона
-status: in_progress
+status: merged
 branch: task/T-0008-llm-integration
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: 004be34fba01
+pr: 9
 ---
 
 ## Цель
@@ -20,16 +20,16 @@ pr:
 
 ## Приёмка
 
-- [ ] `LLM 403` / `LLM 401` содержит подсказку про `LLM_API_KEY` и `LLM_BASE_URL`, а не пустое тело
-- [ ] `/api/version` отдаёт `llm_model` и `llm_configured` — видно, какой моделью отвечаем
-- [ ] `.\scripts\dev.ps1 llm-check` реально вызывает `chat/completions`, печатает ответ, токены
+- [x] `LLM 403` / `LLM 401` содержит подсказку про `LLM_API_KEY` и `LLM_BASE_URL`, а не пустое тело
+- [x] `/api/version` отдаёт `llm_model` и `llm_configured` — видно, какой моделью отвечаем
+- [x] `.\scripts\dev.ps1 llm-check` реально вызывает `chat/completions`, печатает ответ, токены
       и вердикт guard-а, а не только список моделей
-- [ ] При старте с `LLM_PROVIDER=openai-compatible` и пустым ключом в лог уходит громкое
+- [x] При старте с `LLM_PROVIDER=openai-compatible` и пустым ключом в лог уходит громкое
       предупреждение
-- [ ] Профиль ученика просит JSON явно (`response_format=json`), а не надеется на модель
-- [ ] `llm_error` и провал разбора JSON профиля попадают в лог приложения
-- [ ] Пайплайн зелёный, SHA в `/api/version` совпадает с SHA ветки
-- [ ] Ни одного сетевого вызова в тестах: всё на `mock`, `ScriptedProvider` и `respx`
+- [x] Профиль ученика просит JSON явно (`response_format=json`), а не надеется на модель
+- [x] `llm_error` и провал разбора JSON профиля попадают в лог приложения
+- [x] Пайплайн зелёный, SHA в `/api/version` совпадает с SHA ветки
+- [x] Ни одного сетевого вызова в тестах: всё на `mock`, `ScriptedProvider` и `respx`
 
 ## Контекст
 
@@ -43,3 +43,4 @@ pr:
 ## Журнал итераций
 
 - 2026-11-28 — создана.
+- 2026-11-28 — диагностика шлюза, видимость модели, `llm-check`, JSON-режим профиля, логирование; 115 тестов зелёные, CI 7/7.
