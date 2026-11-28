@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.labels import plural_ru
 from app.core.log import get_logger
 from app.llm.base import LLMError, LLMMessage, LLMProvider
 from app.models import (
@@ -158,7 +159,8 @@ class ProfileService:
         return {
             "level": level,
             "summary": (
-                f"Задал {len(signals.message_ids)} вопросов; "
+                f"Задал {len(signals.message_ids)} "
+                f"{plural_ru(len(signals.message_ids), 'вопрос', 'вопроса', 'вопросов')}; "
                 f"самостоятельных попыток — {len(signals.reasoning)}, "
                 f"просьб дать готовый ответ — {len(signals.guessing)}."
             ),
@@ -223,7 +225,7 @@ class ProfileService:
         profile.summary = data.get("summary") or ""
         profile.strengths = data.get("strengths") or []
         profile.misconceptions = data.get("misconceptions") or []
-        profile.help_style = data.get("help_style")
+        profile.help_style = (data.get("help_style") or "")[:255] or None
         profile.autonomy = signals.autonomy
 
         last = self.db.scalar(

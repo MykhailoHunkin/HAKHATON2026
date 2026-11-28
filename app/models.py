@@ -112,7 +112,7 @@ class LearnerProfile(Base):
     summary: Mapped[str] = mapped_column(Text, default="")
     strengths: Mapped[list | None] = mapped_column(JSON)
     misconceptions: Mapped[list | None] = mapped_column(JSON)
-    help_style: Mapped[str | None] = mapped_column(String(64))
+    help_style: Mapped[str | None] = mapped_column(String(255))
     autonomy: Mapped[float] = mapped_column(Float, default=0.0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
