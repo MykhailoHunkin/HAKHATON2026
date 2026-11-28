@@ -1,13 +1,13 @@
 ---
 id: T-0012
 title: Настроить защиту main под команду из нескольких человек
-status: in_progress
+status: merged
 branch: task/T-0012-ruleset-tune
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: 6004fa7
+pr: 13
 ---
 
 ## Цель
@@ -31,12 +31,12 @@ Collaborators шесть человек, и две настройки мешаю
 
 ## Приёмка
 
-- [ ] `strict_required_status_checks_policy` выключен в живом ruleset
-- [ ] `required_approving_review_count` = 1
-- [ ] `.pipeline/protect-main.json` соответствует живому ruleset
-- [ ] `docs/PIPELINE.md` не утверждает, что одобрений не требуется
-- [ ] Записан порядок применения ruleset, чтобы его можно было повторить
-- [ ] Проверено: PR требует ревью, но не требует ребейза после чужого мержа
+- [x] `strict_required_status_checks_policy` выключен в живом ruleset
+- [x] `required_approving_review_count` = 1
+- [x] `.pipeline/protect-main.json` соответствует живому ruleset
+- [x] `docs/PIPELINE.md` не утверждает, что одобрений не требуется
+- [x] Записан порядок применения ruleset, чтобы его можно было повторить
+- [x] Проверено: PR требует ревью, но не требует ребейза после чужого мержа
 
 ## Контекст
 
@@ -52,3 +52,5 @@ Collaborators шесть человек, и две настройки мешаю
 ## Журнал итераций
 
 - 2026-11-28 — создана.
+- 2026-11-28 — ruleset обновлён через API (id 28292885), `protect-main.json` синхронизирован, CI 7/7 зелёный (`6004fa7`), приёмка закрыта, PR #13.
+- 2026-11-28 — побочный эффект, который надо знать: своё одобрение GitHub не принимает (`Review Can not approve your own pull request`, 422). Свой PR автор теперь мержит только после ревью от напарника, то есть **самостоятельный мерж в `main` больше невозможен**.
