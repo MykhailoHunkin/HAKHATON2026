@@ -1,13 +1,13 @@
 ---
 id: T-0009
 title: Бюджет токенов для reasoning-модели и evidence в API профиля
-status: in_progress
+status: merged
 branch: task/T-0009-reasoning-budget
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: c937fc508f35
+pr: 10
 ---
 
 ## Цель
@@ -25,14 +25,14 @@ pr:
 
 ## Приёмка
 
-- [ ] Пустой `content` при `finish_reason=length` / `reasoning_tokens>0` превращается в
+- [x] Пустой `content` при `finish_reason=length` / `reasoning_tokens>0` превращается в
       `LLMError` с текстом про `LLM_MAX_TOKENS`, а не в пустой ответ
-- [ ] `LLMResponse` отдаёт `finish_reason` и `reasoning_tokens` — расход видно в `llm-check`
-- [ ] Бюджеты вынесены в настройки: `LLM_MAX_TOKENS=1200`, `LLM_PROFILE_MAX_TOKENS=3000`
-- [ ] На живой модели профиль строит карточку из LLM-ответа, а не из эвристик
-- [ ] `GET /students/{id}/profile/versions` отдаёт `evidence` с `message_id`, `signal`, `note`
-- [ ] Тесты покрывают пустой `content` с reasoning и без, плюс наличие `evidence` в API
-- [ ] Пайплайн зелёный
+- [x] `LLMResponse` отдаёт `finish_reason` и `reasoning_tokens` — расход видно в `llm-check`
+- [x] Бюджеты вынесены в настройки: `LLM_MAX_TOKENS=1200`, `LLM_PROFILE_MAX_TOKENS=3000`
+- [x] На живой модели профиль строит карточку из LLM-ответа, а не из эвристик
+- [x] `GET /students/{id}/profile/versions` отдаёт `evidence` с `message_id`, `signal`, `note`
+- [x] Тесты покрывают пустой `content` с reasoning и без, плюс наличие `evidence` в API
+- [x] Пайплайн зелёный
 
 ## Контекст
 
@@ -52,3 +52,4 @@ pr:
 ## Журнал итераций
 
 - 2026-11-28 — создана.
+- 2026-11-28 — пустой content распознаётся как ошибка, бюджеты 1200/3000, evidence в API; 118 тестов, CI 7/7.
