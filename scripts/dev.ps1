@@ -63,18 +63,7 @@ switch ($Task) {
         Invoke-Step 'tests' { & $Python -m pytest }
         Invoke-Step 'build' { & $Python -c "from app.main import app; print(app.title)" }
     }
-    'llm-check' {
-        Invoke-Step 'gateway' {
-            & $Python -c @"
-from app.core.config import get_settings
-from app.llm.openai_compatible import OpenAICompatibleProvider
-s = get_settings()
-p = OpenAICompatibleProvider(s.llm_base_url, s.llm_api_key, s.llm_model, s.llm_timeout)
-print('base_url:', s.llm_base_url)
-print('models:', p.list_models())
-"@
-        }
-    }
+    'llm-check'  { Invoke-Step 'llm gateway check' { & $Python scripts/llm_check.py } }
     'tasks'   { Invoke-Step 'tasks index' { & $Python scripts/ci/tasks_index.py } }
     'gate'    { Invoke-Step 'branch guard' { & $Python scripts/ci/guard.py } }
     'hooks'   { Invoke-Step 'git hooks' { cmd /c "scripts\git\install-hooks.cmd" } }

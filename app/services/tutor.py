@@ -5,9 +5,12 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.log import get_logger
 from app.llm.base import LLMError, LLMMessage, LLMProvider
 from app.models import Assignment, ChatSession, Message, MessageEvent
 from app.tutoring import guard, policy
+
+logger = get_logger("tutor")
 
 
 @dataclass
@@ -73,6 +76,13 @@ class TutorService:
                     max_tokens=700,
                 )
             except LLMError as exc:
+                logger.warning(
+                    "LLM call failed (attempt %s, provider=%s, model=%s): %s",
+                    attempt,
+                    self.provider.name,
+                    getattr(self.provider, "model", "?"),
+                    exc,
+                )
                 events.append(("llm_error", {"error": str(exc)[:300], "attempt": attempt}))
                 answer = policy.FALLBACK
                 break

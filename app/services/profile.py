@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.log import get_logger
 from app.llm.base import LLMError, LLMMessage, LLMProvider
 from app.models import (
     ChatSession,
@@ -16,6 +17,8 @@ from app.models import (
     ProfileEvidence,
     ProfileVersion,
 )
+
+logger = get_logger("profile")
 
 _GUESSING = (
     r"просто скажи",
@@ -190,12 +193,24 @@ class ProfileService:
                 LLMMessage("user", self._transcript(messages)),
             ]
             try:
-                response = self.provider.chat(prompt, temperature=0.1, max_tokens=900)
+                response = self.provider.chat(
+                    prompt,
+                    temperature=0.1,
+                    max_tokens=900,
+                    response_format="json",
+                )
+            except LLMError as exc:
+                logger.warning("profile LLM call failed, using heuristics: %s", exc)
+            else:
                 parsed = self._parse(response.content)
                 if parsed.get("summary"):
                     data.update({k: v for k, v in parsed.items() if v})
-            except LLMError:
-                pass
+                else:
+                    logger.warning(
+                        "profile: LLM returned no usable JSON (model=%s), using heuristics: %r",
+                        response.model,
+                        response.content[:200],
+                    )
 
         profile = self.db.scalar(
             select(LearnerProfile).where(LearnerProfile.student_id == student_id)

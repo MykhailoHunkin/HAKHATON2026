@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     profile_min_messages: int = 6
     guard_threshold: float = 0.5
 
+    @property
+    def llm_is_mock(self) -> bool:
+        return self.llm_provider.lower() == "mock"
+
+    @property
+    def llm_ready(self) -> bool:
+        """True when a real provider has everything it needs to answer."""
+        if self.llm_is_mock:
+            return False
+        return bool(self.llm_api_key.strip())
+
 
 @lru_cache
 def get_settings() -> Settings:
