@@ -1,13 +1,13 @@
 ---
 id: T-0005
 title: Не отменять прогон CI при пуше в ветку
-status: in_progress
+status: merged
 branch: task/T-0005-ci-cancellation
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
 stage_sha: b9a8399
-pr:
+pr: 6
 ---
 
 ## Цель
@@ -20,7 +20,7 @@ pr:
 - [x] `cancel-in-progress` включается только для события `pull_request`
 - [x] Два быстрых пуша в ветку: оба прогона `ci` доходят до конца, ни один не `cancelled`
 - [x] `ci` на ветке 7/7 зелёный (`b9a8399` и `4cfdb75`)
-- [ ] PR смержен squash-ом, `post-merge` зелёный
+- [x] PR #6 (squash, `6978732`), `post-merge` зелёный
 
 ## Контекст
 
