@@ -18,8 +18,8 @@ pr: 2
 
 ## Приёмка
 
-- [x] `.pipeline/protect-main.json` совпадает с ruleset `protect-main` на GitHub (`required_approving_review_count: 0`)
-- [x] `AGENTS.md`, `docs/PIPELINE.md`, `docs/DECISIONS.md` не обещают обязательное ревью
+- [x] `.pipeline/protect-main.json` совпадает с ruleset `protect-main` на GitHub (`required_approving_review_count: 0`) — **перекрыто T-0012**, теперь `1`
+- [x] `AGENTS.md`, `docs/PIPELINE.md`, `docs/DECISIONS.md` не обещают обязательное ревью — **перекрыто T-0012**, теперь обещают одно
 - [x] `ci.yml` на ветке зелёный, PR смержен squash-ом, `post-merge` зелёный
 
 ## Контекст
@@ -34,3 +34,4 @@ Ruleset уже применён через API (id 28292885). Прямой push 
 
 - 2026-11-28 — создана; правки AGENTS.md, PIPELINE.md, DECISIONS.md и protect-main.json.
 - 2026-11-28 — PR #2 создан, CI 7/7 зелёный (5f79e2d), приёмка закрыта.
+- 2026-11-28 — перекрыта задачей T-0012: добавлены Collaborators, поэтому включено обязательное ревью (`1`), выключен `strict_required_status_checks_policy`, в `protect-main.json` добавлено `require_extra_approval_for_unattributed_changes`. Утверждения этой записи про `0` одобрений больше не действуют.
