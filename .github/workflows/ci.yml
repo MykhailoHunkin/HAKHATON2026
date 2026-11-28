@@ -83,7 +83,22 @@ jobs:
   db-migrations:
     name: db-migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ai_tutor_ci
+          MYSQL_USER: app
+          MYSQL_PASSWORD: app
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -93,18 +108,30 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: Migration lint
         run: python scripts/ci/migration_lint.py
-      - name: Migrate from scratch on empty DB
+      - name: Migrate from scratch on empty SQLite
         env:
           DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
           APP_ENV: ci
         run: |
           python scripts/db/guard.py fresh
           python -m alembic upgrade head
-      - name: Verify schema after migrations
+      - name: Verify schema after migrations (SQLite)
         env:
           DATABASE_URL: sqlite+pysqlite:///./fresh.sqlite3
           APP_ENV: ci
         run: python -c "from app.core.db import init_db; from app.models import Base; from app.core.db import get_engine; from sqlalchemy import inspect; names=set(inspect(get_engine()).get_table_names()); missing=set(Base.metadata.tables)-names; assert not missing, missing; print('schema ok:', len(names), 'tables')"
+      - name: Migrate from scratch on empty MySQL 8
+        env:
+          DATABASE_URL: mysql+pymysql://app:app@127.0.0.1:3306/ai_tutor_ci?charset=utf8mb4
+          APP_ENV: ci
+        run: |
+          python scripts/db/guard.py fresh
+          python -m alembic upgrade head
+      - name: Verify schema and utf8mb4 on MySQL
+        env:
+          DATABASE_URL: mysql+pymysql://app:app@127.0.0.1:3306/ai_tutor_ci?charset=utf8mb4
+          APP_ENV: ci
+        run: python scripts/ci/mysql_check.py
 
   secrets-scan:
     name: secrets-scan

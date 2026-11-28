@@ -11,8 +11,7 @@
     <p class="muted small">
       Сообщений: {{ messages | length }} · Заблокировано guard-ом: {{ blocked }}
       ({{ (blocked_ratio * 100) | round(0) | int }}%)
-    </p>
-    <div class="actions">
+    </p>    <div class="actions">
       <a class="btn" href="/chat/{{ student.id }}">Открыть чат</a>
       <form method="post" action="/students/{{ student.id }}/rebuild-profile">
         <button class="btn ghost" type="submit">Пересобрать карточку</button>
@@ -23,7 +22,7 @@
   <aside class="card">
     <h2>Карточка личности</h2>
     {% if profile %}
-      <p class="badge level-{{ profile.level }}">{{ profile.level }}</p>
+      <p class="badge level-{{ profile.level }}">{{ labels.level(profile.level) }}</p>
       <p>{{ profile.summary }}</p>
       <p class="muted small">Стиль обращения за помощью: {{ profile.help_style or "—" }}</p>
       <div class="meter"><span style="width: {{ (profile.autonomy * 100) | round(0) | int }}%"></span></div>
@@ -50,7 +49,7 @@
   <ul class="evidence">
     {% for item in evidence %}
       <li>
-        <span class="badge">{{ item.signal }}</span>
+        <span class="badge">{{ labels.signal(item.signal) }}</span>
         <span class="muted small">{{ item.note }}</span>
         <blockquote>{{ item.message.content }}</blockquote>
       </li>
@@ -63,14 +62,14 @@
   <h2>История диалогов</h2>
   {% for session in sessions %}
     <details>
-      <summary>{{ session.title }} · {{ session.started_at.strftime("%d.%m %H:%M") }} · {{ session.status }}</summary>
+      <summary>{{ session.title }} · {{ session.started_at.strftime("%d.%m %H:%M") }} · {{ labels.session_status(session.status) }}</summary>
       <ul class="transcript">
         {% for message in messages if message.session_id == session.id %}
           <li class="{{ message.role }}">
-            <span class="who">{{ "Студент" if message.role == "student" else "Ассистент" }}</span>
+            <span class="who">{{ labels.role(message.role) }}</span>
             {{ message.content }}
             {% if message.guard_verdict and message.guard_verdict != "ok" %}
-              <span class="badge warn">{{ message.guard_verdict }}</span>
+              <span class="badge warn">{{ labels.verdict(message.guard_verdict) }}</span>
             {% endif %}
           </li>
         {% endfor %}
@@ -85,7 +84,7 @@
   <h2>Обратная связь учителя</h2>
   {% for item in feedback %}
     <div class="feedback-item">
-      <span class="badge">{{ item.kind }}</span>
+      <span class="badge">{{ labels.feedback_kind(item.kind) }}</span>
       <span class="muted small">{{ item.created_at.strftime("%d.%m %H:%M") }}</span>
       <p>{{ item.body }}</p>
     </div>
