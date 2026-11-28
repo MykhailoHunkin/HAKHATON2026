@@ -2,11 +2,14 @@ import os
 
 # Keep tests isolated from CI job-level application settings. The workflow sets
 # APP_ENV=ci and a file-backed DATABASE_URL for smoke/migration jobs, while the
-# test suite needs its own in-memory database and test-mode auth bypass.
+# test suite needs its own in-memory database.
 os.environ["APP_ENV"] = "test"
 os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["AUTO_CREATE_TABLES"] = "true"
 os.environ["LLM_PROVIDER"] = "mock"
+# The login wall is off for page/API tests; tests/integration/test_auth.py turns
+# it on explicitly via monkeypatch so the wall itself is still covered.
+os.environ["AUTH_ENABLED"] = "false"
 
 import pytest
 from sqlalchemy import create_engine

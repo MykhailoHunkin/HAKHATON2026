@@ -8,6 +8,10 @@
       <div><div class="eyebrow">Socratic learning</div><h2>{{ session.title if session else "What would you like to learn?" }}</h2></div>
     </header>
 
+    {% for a in announcements %}
+    <div class="notice ok">📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></div>
+    {% endfor %}
+
     <div id="student-transcript" class="student-transcript">
       {% if session and session.messages %}
         {% for message in session.messages %}

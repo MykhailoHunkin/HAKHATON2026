@@ -101,6 +101,26 @@ def _student_ctx(db: Session, service: TukeyService, student: User, active: str)
     }
 
 
+def _demo_ctx(db: Session, settings: Settings) -> dict:
+    """Demo affordances for the welcome page (seeded accounts or the seed button)."""
+    students = st.students(db)
+    demo_students = [s for s in students if s.email.endswith("@tukey.demo")]
+    show_creds = bool(demo_students) and settings.app_env in {"local", "test"}
+    return {
+        "students": students,
+        "demo_available": not students,
+        "demo_credentials": (
+            {
+                "teacher_email": "teacher@tukey.demo",
+                "student_email": "student01@tukey.demo",
+                "password": settings.demo_password,
+            }
+            if show_creds
+            else None
+        ),
+    }
+
+
 @router.get("/", response_class=HTMLResponse)
 def welcome(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
     st.ensure_course(db)
@@ -110,7 +130,23 @@ def welcome(request: Request, db: Session = Depends(get_db), settings: Settings 
             return RedirectResponse("/teach", status_code=303)
         if user and user.role == "student":
             return RedirectResponse(f"/learn/{user.id}", status_code=303)
-    return _render(request, "tk_welcome.html", {"error": None, "selected_role": ""}, settings)
+    return _render(
+        request,
+        "tk_welcome.html",
+        {
+            "error": None,
+            "selected_role": "",
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+            **_demo_ctx(db, settings),
+        },
+        settings,
+    )
+
+
+@router.post("/demo/seed")
+def demo_seed(db: Session = Depends(get_db)):
+    seed_demo_class(db)
+    return RedirectResponse("/", status_code=303)
 
 
 @router.post("/auth/login")
@@ -120,6 +156,7 @@ def login(
     email: str = Form(...),
     password: str = Form(...),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     role = role.strip().lower()
     email = email.strip().lower()
@@ -131,18 +168,30 @@ def login(
         error = "Пользователь с такой почтой не найден."
     elif len(password) < 6:
         error = "Пароль должен содержать минимум 6 символов."
-    elif user.password_hash and not verify_password(password, user.password_hash):
+    elif not user.password_hash:
+        # Раньше здесь пароль из формы записывался как новый — это позволяло
+        # войти в любой неактивированный аккаунт чужим паролем.
+        error = "Аккаунт ещё не активирован. Зарегистрируйтесь или задайте пароль."
+    elif not verify_password(password, user.password_hash):
         error = "Неверная почта или пароль."
     else:
-        if not user.password_hash:
-            user.password_hash = hash_password(password)
-            db.commit()
         request.session.clear()
         request.session["user_id"] = user.id
         request.session["role"] = user.role
         return RedirectResponse("/teach" if role == "teacher" else f"/learn/{user.id}", status_code=303)
 
-    return _render(request, "tk_welcome.html", {"error": error, "selected_role": role}, get_settings())
+    return _render(
+        request,
+        "tk_welcome.html",
+        {
+            "error": error,
+            "selected_role": role,
+            "email": email,
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+            **_demo_ctx(db, settings),
+        },
+        settings,
+    )
 
 
 @router.post("/auth/register")
@@ -153,11 +202,14 @@ def register(
     email: str = Form(...),
     password: str = Form(...),
     password_confirmation: str = Form(...),
+    invite_code: str = Form(""),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ):
     role = role.strip().lower()
     name = name.strip()
     email = email.strip().lower()
+    invite_code = invite_code.strip()
     error = None
     if role not in {"student", "teacher"}:
         error = "Choose a role to continue."
@@ -169,6 +221,9 @@ def register(
         error = "Password must contain at least 6 characters."
     elif password != password_confirmation:
         error = "Passwords do not match."
+    elif role == "teacher" and settings.teacher_invite_code and invite_code != settings.teacher_invite_code:
+        # Регистрация учителя открывает весь класс, поэтому без кода её нельзя.
+        error = "Teacher invite code is incorrect."
     else:
         user = User(name=name, email=email, role=role, password_hash=hash_password(password))
         db.add(user)
@@ -182,20 +237,21 @@ def register(
     return _render(
         request,
         "tk_welcome.html",
-        {"error": error, "selected_role": role, "auth_mode": "register", "name": name, "email": email},
-        get_settings(),
+        {
+            "error": error,
+            "selected_role": role,
+            "auth_mode": "register",
+            "name": name,
+            "email": email,
+            "teacher_invite_required": bool(settings.teacher_invite_code),
+        },
+        settings,
     )
 
 
 @router.post("/auth/logout")
 def logout(request: Request):
     request.session.clear()
-    return RedirectResponse("/", status_code=303)
-
-
-@router.post("/demo/seed")
-def demo_seed(db: Session = Depends(get_db)):
-    seed_demo_class(db)
     return RedirectResponse("/", status_code=303)
 
 

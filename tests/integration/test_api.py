@@ -18,6 +18,7 @@ def client(db):
         llm_provider="mock",
         guard_threshold=0.5,
         auto_create_tables=False,
+        auth_enabled=False,
     )
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_settings] = lambda: settings

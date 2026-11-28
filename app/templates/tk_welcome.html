@@ -50,8 +50,31 @@
         <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" minlength="6" required>
         <label for="password-confirmation">Confirm password</label>
         <input id="password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Repeat your password" minlength="6" required>
+        {% if teacher_invite_required %}
+        <label for="invite-code">Teacher invite code</label>
+        <input id="invite-code" name="invite_code" type="text" autocomplete="off" placeholder="Provided by your school">
+        {% endif %}
         <button class="btn btn-accent auth-submit" type="submit">Create account</button>
       </form>
+    </section>
+
+    <section class="auth-demo">
+      <span class="auth-kicker">Demo access</span>
+      {% if students %}
+      <p class="muted small">Seeded demo accounts &mdash; use these to sign in:</p>
+      {% if demo_credentials %}
+      <ul class="demo-creds">
+        <li><strong>Teacher</strong> {{ demo_credentials.teacher_email }} / {{ demo_credentials.password }}</li>
+        <li><strong>Student</strong> {{ demo_credentials.student_email }} / {{ demo_credentials.password }}</li>
+      </ul>
+      {% else %}
+      <p class="muted small">{{ students|length }} accounts available.</p>
+      {% endif %}
+      {% else %}
+      <p class="muted small">No students yet. Create the demo class to explore the app:</p>
+      <form method="post" action="/demo/seed"><button class="btn" type="submit">✨ Create demo class (24 students)</button></form>
+      {% endif %}
+      <a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>
     </section>
     <p class="auth-footer">Tukey Tutor · learn by solving</p>
   </main>

@@ -30,20 +30,36 @@ app = FastAPI(
 )
 @app.middleware("http")
 async def require_login(request: Request, call_next):
-    public_paths = {"/", "/auth/login", "/auth/register", "/auth/logout", "/favicon.ico"}
+    settings = get_settings()
+    if not settings.auth_enabled:
+        return await call_next(request)
+
+    path = request.url.path
+    public_paths = {
+        "/",
+        "/classic",
+        "/demo/seed",
+        "/auth/login",
+        "/auth/register",
+        "/auth/logout",
+        "/favicon.ico",
+    }
     is_public = (
-        request.url.path in public_paths
-        or request.url.path.startswith("/static/")
-        or request.url.path.startswith("/api/")
-        or request.url.path in {"/docs", "/redoc", "/openapi.json"}
+        path in public_paths
+        or path.startswith("/static/")
+        or path.startswith("/api/")
+        or path in {"/docs", "/redoc", "/openapi.json"}
     )
-    if get_settings().app_env != "test" and not is_public and not request.session.get("user_id"):
+
+    user_id = request.session.get("user_id")
+    role = request.session.get("role")
+
+    if not is_public and not user_id:
         return RedirectResponse(url="/", status_code=303)
-    if get_settings().app_env != "test" and request.session.get("user_id"):
-        role = request.session.get("role")
-        if request.url.path.startswith("/teach") and role != "teacher":
-            return RedirectResponse(url=f"/learn/{request.session['user_id']}", status_code=303)
-        if request.url.path.startswith("/learn") and role != "student":
+    if user_id:
+        if path.startswith("/teach") and role != "teacher":
+            return RedirectResponse(url=f"/learn/{user_id}", status_code=303)
+        if path.startswith("/learn") and role != "student":
             return RedirectResponse(url="/teach", status_code=303)
     return await call_next(request)
 

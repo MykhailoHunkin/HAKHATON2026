@@ -19,7 +19,15 @@ STATE = {"provider": EchoTutorProvider()}
 
 @pytest.fixture()
 def client(db):
-    settings = Settings(app_env="test", llm_provider="mock", guard_threshold=0.5, auto_create_tables=False)
+    settings = Settings(
+        app_env="test",
+        llm_provider="mock",
+        guard_threshold=0.5,
+        auto_create_tables=False,
+        # UI-тесты проверяют сами страницы, а не вход: логин-вол выключен здесь
+        # и проверяется отдельно в tests/integration/test_auth.py.
+        auth_enabled=False,
+    )
     STATE["provider"] = EchoTutorProvider()
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_settings] = lambda: settings
@@ -153,6 +161,7 @@ def test_practice_question_reply_deadline_announce(client, student, teacher) -> 
     client.post("/teach/tasks/loops/deadline", data={"due": "2026-12-24"})
     assert "due 2026-12-24" in client.get(f"/learn/{student.id}/tasks").text
     client.post("/teach/announce", data={"body": "Exam on Friday"})
+    assert "Exam on Friday" in client.get(f"/learn/{student.id}").text
 
 
 def test_not_found(client, student, teacher) -> None:

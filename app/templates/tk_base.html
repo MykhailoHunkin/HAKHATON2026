@@ -28,6 +28,8 @@
     <a class="brand" href="/learn/{{ student.id }}">Tukey Tutor <span class="tag ai">AI</span></a>
     <nav class="nav">
       <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">✦ <span>AI Tutor</span></a>
+      <a href="/learn/{{ student.id }}/tasks" class="{{ 'is-active' if active == 'tasks' }}">▣ <span>Tasks</span></a>
+      <a href="/learn/{{ student.id }}/materials" class="{{ 'is-active' if active == 'materials' }}">▤ <span>Materials</span></a>
       <a href="/learn/{{ student.id }}/profile" class="{{ 'is-active' if active == 'profile' }}">◉ <span>Profile</span></a>
     </nav>
     {% if sessions is defined %}
