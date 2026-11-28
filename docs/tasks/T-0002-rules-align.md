@@ -1,13 +1,13 @@
 ---
 id: T-0002
 title: Приведение правил репозитория в соответствие с живой настройкой
-status: in_progress
+status: merged
 branch: task/T-0002-rules-align
 owner: MykhailoHunkin
 created: 2026-11-28
 updated: 2026-11-28
-stage_sha:
-pr:
+stage_sha: 5f79e2d
+pr: 2
 ---
 
 ## Цель
@@ -18,9 +18,9 @@ pr:
 
 ## Приёмка
 
-- [ ] `.pipeline/protect-main.json` совпадает с ruleset `protect-main` на GitHub (`required_approving_review_count: 0`)
-- [ ] `AGENTS.md`, `docs/PIPELINE.md`, `docs/DECISIONS.md` не обещают обязательное ревью
-- [ ] `ci.yml` на ветке зелёный, PR смержен squash-ом, `post-merge` зелёный
+- [x] `.pipeline/protect-main.json` совпадает с ruleset `protect-main` на GitHub (`required_approving_review_count: 0`)
+- [x] `AGENTS.md`, `docs/PIPELINE.md`, `docs/DECISIONS.md` не обещают обязательное ревью
+- [x] `ci.yml` на ветке зелёный, PR смержен squash-ом, `post-merge` зелёный
 
 ## Контекст
 
@@ -33,3 +33,4 @@ Ruleset уже применён через API (id 28292885). Прямой push 
 ## Журнал итераций
 
 - 2026-11-28 — создана; правки AGENTS.md, PIPELINE.md, DECISIONS.md и protect-main.json.
+- 2026-11-28 — PR #2 создан, CI 7/7 зелёный (5f79e2d), приёмка закрыта.
