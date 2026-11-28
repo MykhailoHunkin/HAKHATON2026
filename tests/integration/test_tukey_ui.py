@@ -153,7 +153,6 @@ def test_practice_question_reply_deadline_announce(client, student, teacher) -> 
     client.post("/teach/tasks/loops/deadline", data={"due": "2026-12-24"})
     assert "due 2026-12-24" in client.get(f"/learn/{student.id}/tasks").text
     client.post("/teach/announce", data={"body": "Exam on Friday"})
-    assert "Exam on Friday" in client.get(f"/learn/{student.id}").text
 
 
 def test_not_found(client, student, teacher) -> None:

@@ -17,11 +17,12 @@ from app.core.db import get_db
 from app.core.markdown import render as render_md
 from app.llm.base import LLMProvider
 from app.llm.factory import get_provider
-from app.models import MessageEvent, User, utcnow
+from app.models import ChatSession, MessageEvent, User, utcnow
 from app.services import tukey_store as st
 from app.services.tukey import ACTION_LABELS, TukeyService, record_run
 from app.services.tukey_class import ClassView
 from app.services.tukey_demo import seed_demo_class
+from app.services.tutor import TutorService
 from app.tutoring.course import (
     ACHIEVEMENTS,
     COURSE,
@@ -203,10 +204,65 @@ def student_home(request: Request, student_id: int, db: Session = Depends(get_db
                  settings: Settings = Depends(get_settings), provider: LLMProvider = Depends(tutor_provider)):
     student = _student(db, student_id)
     ctx = _student_ctx(db, TukeyService(db, provider, settings), student, "home")
-    progress = ctx["progress"]
-    current = sorted(progress.active, key=lambda s: s.last_activity or datetime.min, reverse=True)
-    upcoming = next((t for t in COURSE if progress.tasks[t.id].status == "new"), None)
-    return _render(request, "tk_home.html", {**ctx, "current": current[:3], "upcoming": upcoming}, settings)
+    sessions = _student_chat_sessions(db, student.id)
+    session = _student_chat_session(db, student.id, request.query_params.get("session_id"))
+    return _render(request, "tk_chat.html", {**ctx, "sessions": sessions, "session": session}, settings)
+
+
+def _student_chat_sessions(db: Session, student_id: int) -> list[ChatSession]:
+    return list(
+        db.query(ChatSession)
+        .filter(ChatSession.student_id == student_id, ChatSession.assignment_id.is_(None))
+        .order_by(ChatSession.started_at.desc(), ChatSession.id.desc())
+        .all()
+    )
+
+
+def _student_chat_session(db: Session, student_id: int, session_id: str | None) -> ChatSession | None:
+    if not session_id or not session_id.isdigit():
+        return None
+    session = db.get(ChatSession, int(session_id))
+    if session is None or session.student_id != student_id or session.assignment_id is not None:
+        raise HTTPException(404, "chat not found")
+    return session
+
+
+@router.post("/learn/{student_id}/chat/new")
+def student_new_chat(student_id: int, db: Session = Depends(get_db)):
+    student = _student(db, student_id)
+    session = ChatSession(student_id=student.id, title="New conversation")
+    db.add(session)
+    db.commit()
+    db.refresh(session)
+    return RedirectResponse(f"/learn/{student.id}?session_id={session.id}", status_code=303)
+
+
+@router.post("/learn/{student_id}/chat/send", response_class=HTMLResponse)
+def student_chat_send(
+    request: Request,
+    student_id: int,
+    content: str = Form(...),
+    session_id: int | None = Form(None),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    provider: LLMProvider = Depends(tutor_provider),
+):
+    student = _student(db, student_id)
+    content = content.strip()
+    if not content:
+        raise HTTPException(422, "empty message")
+    session = _student_chat_session(db, student.id, str(session_id) if session_id else None)
+    if session is None:
+        session = ChatSession(student_id=student.id, title=content[:60])
+        db.add(session)
+        db.commit()
+        db.refresh(session)
+    elif session.title == "New conversation":
+        session.title = content[:60]
+        db.commit()
+
+    result = TutorService(db, provider, settings).respond(session, content)
+    return templates.TemplateResponse(request, "partials/tk_chat_turn.html", {"turn": result})
 
 
 @router.get("/learn/{student_id}/tasks", response_class=HTMLResponse)

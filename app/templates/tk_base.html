@@ -13,11 +13,11 @@
     {% if role == "teacher" %}
     <a class="brand" href="/teach">Tukey Tutor <span class="tag ai">AI</span></a>
     <nav class="nav">
-      <a href="/teach" class="{{ 'is-active' if active == 'home' }}">🏠 <span>Home</span></a>
-      <a href="/teach/students" class="{{ 'is-active' if active == 'students' }}">👥 <span>Students</span></a>
-      <a href="/teach/tasks" class="{{ 'is-active' if active == 'tasks' }}">📋 <span>Tasks</span></a>
-      <a href="/teach/materials" class="{{ 'is-active' if active == 'materials' }}">📚 <span>Materials</span></a>
-      <a href="/teach/analytics" class="{{ 'is-active' if active == 'analytics' }}">📈 <span>Analytics</span>{% if open_questions %}<span class="count">{{ open_questions }}</span>{% endif %}</a>
+      <a href="/teach" class="{{ 'is-active' if active == 'home' }}">⌂ <span>Home</span></a>
+      <a href="/teach/students" class="{{ 'is-active' if active == 'students' }}">♟ <span>Students</span></a>
+      <a href="/teach/tasks" class="{{ 'is-active' if active == 'tasks' }}">▣ <span>Tasks</span></a>
+      <a href="/teach/materials" class="{{ 'is-active' if active == 'materials' }}">▤ <span>Materials</span></a>
+      <a href="/teach/analytics" class="{{ 'is-active' if active == 'analytics' }}">▥ <span>Analytics</span>{% if open_questions %}<span class="count">{{ open_questions }}</span>{% endif %}</a>
     </nav>
     <div class="side-foot">
       {{ ui.mode(llm_live, llm_model) }}
@@ -27,11 +27,24 @@
     {% else %}
     <a class="brand" href="/learn/{{ student.id }}">Tukey Tutor <span class="tag ai">AI</span></a>
     <nav class="nav">
-      <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">🏠 <span>Home</span></a>
-      <a href="/learn/{{ student.id }}/tasks" class="{{ 'is-active' if active == 'tasks' }}">📋 <span>Tasks</span></a>
-      <a href="/learn/{{ student.id }}/materials" class="{{ 'is-active' if active == 'materials' }}">📚 <span>Materials</span></a>
-      <a href="/learn/{{ student.id }}/profile" class="{{ 'is-active' if active == 'profile' }}">👤 <span>Profile</span></a>
+      <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">✦ <span>AI Tutor</span></a>
+      <a href="/learn/{{ student.id }}/profile" class="{{ 'is-active' if active == 'profile' }}">◉ <span>Profile</span></a>
     </nav>
+    {% if sessions is defined %}
+    <div class="sidebar-chats">
+      <form method="post" action="/learn/{{ student.id }}/chat/new">
+        <button class="new-chat-button" type="submit"><span>+</span> New chat</button>
+      </form>
+      <div class="sidebar-chat-list">
+        {% for item in sessions %}
+          <a class="sidebar-chat-item {{ 'is-active' if session and item.id == session.id }}" href="/learn/{{ student.id }}?session_id={{ item.id }}">
+            <span>{{ item.title or "New conversation" }}</span>
+            <small>{{ item.started_at.strftime('%b %d') }}</small>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
     <div class="side-foot">
       {{ ui.mode(llm_live, llm_model) }}
       <form method="post" action="/auth/logout" class="logout-form"><button class="switch" type="submit">↪ Logout</button></form>
