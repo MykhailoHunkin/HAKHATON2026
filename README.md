@@ -20,6 +20,9 @@ endpoint; провайдер хакатона `https://api.telit-hackathon2026.c
 
 ## Быстрый старт (Windows)
 
+**Новичкам — сначала [docs/ONBOARDING.md](docs/ONBOARDING.md):** клонирование, запуск, архитектура,
+правила, как брать задачу.
+
 ```powershell
 cd C:\Users\Mike\Desktop\Hakaton
 .\scripts\dev.ps1 install          # venv + зависимости
@@ -108,6 +111,7 @@ precision ≥ 0.9. Падение = регресс продукта.
 ## Процесс разработки
 
 Правила — [AGENTS.md](AGENTS.md), устройство пайплайна — [docs/PIPELINE.md](docs/PIPELINE.md),
-реестр задач — [docs/tasks/](docs/tasks/), решения — [docs/DECISIONS.md](docs/DECISIONS.md).
+реестр задач — [docs/tasks/](docs/tasks/), решения — [docs/DECISIONS.md](docs/DECISIONS.md),
+онбординг для команды — [docs/ONBOARDING.md](docs/ONBOARDING.md).
 
 Ветка = задача: `task/T-NNNN-slug`. В `main` только через PR и зелёный `all-green`.
