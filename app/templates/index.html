@@ -23,7 +23,7 @@
       <h2><a href="/students/{{ student.id }}">{{ student.name }}</a></h2>
       <p class="muted small">{{ student.email }}</p>
       {% if card %}
-        <p class="badge level-{{ card.profile.level }}">{{ card.profile.level }}</p>
+        <p class="badge level-{{ card.profile.level }}">{{ labels.level(card.profile.level) }}</p>
         <p>{{ card.profile.summary }}</p>
         <div class="meter" title="Самостоятельность">
           <span style="width: {{ card.autonomy_pct }}%"></span>

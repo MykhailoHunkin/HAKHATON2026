@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from app.core import labels
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.llm.factory import get_provider
@@ -17,6 +18,8 @@ router = APIRouter(include_in_schema=False)
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates.env.globals["labels"] = labels
+templates.env.filters["plural"] = labels.plural_ru
 
 
 def _student_or_404(db: Session, student_id: int) -> User:
