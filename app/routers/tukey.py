@@ -115,6 +115,7 @@ def _demo_ctx(db: Session, settings: Settings) -> dict:
     return {
         "students": students,
         "demo_available": not students,
+        "classic_enabled": settings.app_env in {"local", "test"},
         "demo_credentials": (
             {
                 "teacher_email": teacher.email,

@@ -74,7 +74,7 @@
       <p class="muted small">No students yet. Create the demo class to explore the app:</p>
       <form method="post" action="/demo/seed"><button class="btn" type="submit">✨ Create demo class (24 students)</button></form>
       {% endif %}
-      <a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>
+      {% if classic_enabled %}<a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>{% endif %}
     </section>
     <p class="auth-footer">Binas OS · learn by solving</p>
   </main>
