@@ -1,4 +1,4 @@
-"""Tukey Tutor turn: signals -> prompt -> LLMProvider -> both guards -> rewrite -> curated fallback."""
+"""Binas OS turn: signals -> prompt -> LLMProvider -> both guards -> rewrite -> curated fallback."""
 
 from __future__ import annotations
 

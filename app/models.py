@@ -60,7 +60,7 @@ class ChatSession(Base):
     assignment_id: Mapped[int | None] = mapped_column(
         ForeignKey("assignments.id", ondelete="SET NULL")
     )
-    title: Mapped[str] = mapped_column(String(255), default="Новый диалог")
+    title: Mapped[str] = mapped_column(String(255), default="New conversation")
     status: Mapped[str] = mapped_column(String(16), default="active")
     hint_level: Mapped[int] = mapped_column(Integer, default=1)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

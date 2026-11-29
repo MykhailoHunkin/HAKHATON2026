@@ -1,4 +1,4 @@
-"""Deterministic demo class for Tukey Tutor: 24 students with 30 days of learning activity."""
+"""Deterministic demo class for Binas OS: 24 students with 30 days of learning activity."""
 
 from __future__ import annotations
 
@@ -15,11 +15,14 @@ from app.services import tukey_store as st
 from app.tutoring.course import COURSE
 
 NAMES = (
-    "Ana Novak", "Ben Carter", "Chloe Kim", "Daniel Hruska", "Ella Moreau", "Felix Braun",
-    "Grace Lee", "Hugo Silva", "Iris Kovac", "Jonas Berg", "Kira Ivanova", "Leo Rossi",
-    "Maya Patel", "Noah Fischer", "Olivia Horvat", "Peter Varga", "Quinn Murphy", "Rosa Diaz",
-    "Sam Taylor", "Tara Nowak", "Umar Khan", "Vera Petrova", "Will Turner", "Zoe Martin",
+    "Ana", "Ben", "Chloe", "Daniel", "Ella", "Felix",
+    "Grace", "Hugo", "Iris", "Jonas", "Kira", "Leo",
+    "Maya", "Noah", "Olivia", "Peter", "Quinn", "Rosa",
+    "Sam", "Tara", "Umar", "Vera", "Will", "Zoe",
 )
+TEACHER_NAME = "Ms. Rivera"
+TEACHER_EMAIL = "teacher@binas.demo"
+STUDENT_EMAIL_DOMAIN = "binas.demo"
 QUESTIONS = (
     ("loops", "Why does range(1, n) skip the last number?"),
     ("lists", "Is sorted() slower than sort()?"),
@@ -28,6 +31,38 @@ QUESTIONS = (
 )
 INACTIVE_GAP_DAYS = 9
 ERRORS = ("AssertionError", "AssertionError", "AssertionError", "TypeError", "NameError", "IndexError", "Timeout")
+
+# Accounts created before the rebrand kept Cyrillic names and addresses. Stored data is
+# English-only from now on, so these rows are rewritten in place rather than recreated.
+LEGACY_USERS: dict[str, tuple[str, str | None]] = {
+    "teacher@school.demo": (TEACHER_NAME, TEACHER_EMAIL),
+    "анна.ковальчук@student.demo": ("Ana Kovalenko", "ana.kovalenko@student.demo"),
+    "дмитрий.соколов@student.demo": ("Dmytro Sokolov", "dmytro.sokolov@student.demo"),
+    "мария.лебедева@student.demo": ("Maria Lebedeva", "maria.lebedeva@student.demo"),
+}
+
+
+def rename_legacy_users(db: Session) -> int:
+    """Rewrite pre-rebrand account rows in place. Returns how many rows actually changed."""
+    changed = 0
+    for email, (name, new_email) in LEGACY_USERS.items():
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            continue
+        touched = False
+        if user.name != name:
+            user.name = name
+            touched = True
+        if new_email and user.email != new_email:
+            taken = db.scalar(select(User).where(User.email == new_email))
+            if taken is None:
+                user.email = new_email
+                touched = True
+        if touched:
+            changed += 1
+    if changed:
+        db.commit()
+    return changed
 
 
 def _add(db: Session, actor: int, action: str, at: datetime, **payload) -> AuditLog:
@@ -55,21 +90,36 @@ def _run_payload(task, rng: random.Random, all_pass: bool) -> dict:
             "passed": passed, "total": len(task.tests), "ms": rng.randint(30, 400)}
 
 
+def _demo_students(db: Session, password_hash: str) -> list[tuple[User, bool]]:
+    """Find-or-create the demo students, in `NAMES` order, with an is-new flag."""
+    out: list[tuple[User, bool]] = []
+    for idx, name in enumerate(NAMES, 1):
+        email = f"student{idx:02d}@{STUDENT_EMAIL_DOMAIN}"
+        student = db.scalar(select(User).where(User.email == email))
+        if student is None:
+            student = User(email=email, name=name, role="student", password_hash=password_hash)
+            db.add(student)
+            db.flush()
+            out.append((student, True))
+        else:
+            out.append((student, False))
+    return out
+
+
 def seed_demo_class(
     db: Session,
     seed: int = 2026,
     now: datetime | None = None,
     password: str | None = None,
+    force: bool = False,
 ) -> int:
-    if db.scalar(select(User).where(User.email == "student01@tukey.demo")):
-        return 0
     st.ensure_course(db)
     now = now or utcnow()
     rng = random.Random(seed)
     password_hash = hash_password(password or get_settings().demo_password)
     teacher = st.teacher(db)
     if teacher is None:
-        teacher = User(email="teacher@tukey.demo", name="Ms. Rivera", role="teacher",
+        teacher = User(email=TEACHER_EMAIL, name=TEACHER_NAME, role="teacher",
                        password_hash=password_hash)
         db.add(teacher)
         db.flush()
@@ -77,12 +127,14 @@ def seed_demo_class(
         teacher.password_hash = password_hash
         db.flush()
 
+    students = _demo_students(db, password_hash)
+    if not force and not any(is_new for _, is_new in students):
+        return 0
+
     created = 0
-    for idx, name in enumerate(NAMES, 1):
-        student = User(email=f"student{idx:02d}@tukey.demo", name=name, role="student",
-                       password_hash=password_hash)
-        db.add(student)
-        db.flush()
+    for idx, (student, is_new) in enumerate(students, 1):
+        if not (is_new or force):
+            continue
         created += 1
         skill = rng.random()
         target = min(len(COURSE), int(skill * 9))

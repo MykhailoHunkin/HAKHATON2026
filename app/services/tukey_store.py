@@ -1,4 +1,4 @@
-"""Tukey Tutor persistence on top of the existing schema (no migration).
+"""Binas OS persistence on top of the existing schema (no migration).
 
 Course tasks are `assignments` rows; each student+task chat is a `chat_sessions` row titled
 `tukey:<task_id>`; learning activity is an append-only stream of `audit_log` rows whose action
@@ -16,7 +16,11 @@ from sqlalchemy.orm import Session
 from app.models import Assignment, AuditLog, ChatSession, Course, User
 from app.tutoring.course import COURSE, Task, task_by_id, task_from_dict
 
-COURSE_TITLE = "Tukey Tutor: Python"
+COURSE_TITLE = "Binas OS: Python"
+LEGACY_COURSE_TITLES = ("Tukey Tutor: Python",)
+# Kept as `tukey:` on purpose: it is the lookup key stored in `assignments.learning_objectives`
+# and in `chat_sessions.title`, and it is never rendered. Renaming it would orphan every row
+# written before the rebrand, for no user-visible gain.
 SESSION_PREFIX = "tukey:"
 EVENT_PREFIX = "tk."
 
@@ -39,6 +43,13 @@ SUMMARY = "tk.summary"
 
 def ensure_course(db: Session) -> dict[str, Assignment]:
     course = db.scalar(select(Course).where(Course.title == COURSE_TITLE))
+    if course is None:
+        # Rebrand without a migration: adopt the pre-rename row instead of creating a duplicate
+        # course, which would orphan every assignment and every linked chat session.
+        course = db.scalar(select(Course).where(Course.title.in_(LEGACY_COURSE_TITLES)))
+        if course is not None:
+            course.title = COURSE_TITLE
+            db.flush()
     if course is None:
         course = Course(title=COURSE_TITLE, description="Eight Python tasks with tests and hints.")
         db.add(course)

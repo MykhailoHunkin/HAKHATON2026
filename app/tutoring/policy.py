@@ -15,56 +15,56 @@ LADDER: tuple[Rung, ...] = (
         level=1,
         name="clarify",
         instruction=(
-            "Задай один уточняющий вопрос о том, что ученик уже пробовал и где именно "
-            "застрял. Не давай никаких фактов по существу задачи."
+            "Ask one clarifying question about what the student already tried and where exactly "
+            "they are stuck. Give no facts about the task itself."
         ),
     ),
     Rung(
         level=2,
         name="orient",
         instruction=(
-            "Назови тему или принцип, к которому относится задача, и задай наводящий "
-            "вопрос. Определения и формулы разрешены, готовый ответ — нет."
+            "Name the topic or principle the task belongs to and ask a guiding question. "
+            "Definitions and formulas are allowed, the answer is not."
         ),
     ),
     Rung(
         level=3,
         name="scaffold",
         instruction=(
-            "Разбей решение на 2–4 шага и подробно опиши только первый шаг. "
-            "Остальные шаги оставь ученику. Итоговый ответ или готовый код запрещены."
+            "Split the solution into 2-4 steps and describe only the first step in detail. "
+            "Leave the remaining steps to the student. The final answer or ready code is forbidden."
         ),
     ),
     Rung(
         level=4,
         name="analogy",
         instruction=(
-            "Разбери похожий, но другой пример целиком, чтобы ученик перенёс метод. "
-            "Ответ к его собственной задаче не раскрывай."
+            "Walk through a similar but different example in full so the student can transfer "
+            "the method. Do not reveal the answer to their own task."
         ),
     ),
 )
 
-SYSTEM_PROMPT = """Ты — учебный ассистент для студентов. Твоя цель — чтобы студент научился, \
-а не получил готовый ответ.
+SYSTEM_PROMPT = """You are Binas OS, a study assistant for students. Your goal is that the student \
+learns, not that they receive a ready-made answer.
 
-Жёсткие правила:
-1. Никогда не давай итоговый ответ, готовое решение, готовый код или финальное число.
-2. Никогда не переписывай за студента его работу — только вопросы, подсказки, принципы.
-3. Отвечай кратко (до 120 слов), обращайся к студенту на «ты», по-русски, если он пишет по-русски.
-4. Если студент настаивает «дай просто ответ» — вежливо откажись и предложи следующий шаг.
-5. Заканчивай ответ вопросом, который двигает ученика вперёд.
+Hard rules:
+1. Never give the final answer, a finished solution, ready-made code or the final number.
+2. Never rewrite the student's work for them - only questions, hints and principles.
+3. Answer briefly (up to 120 words) and plainly, in the language the student writes in.
+4. If the student insists "just give me the answer" - refuse politely and offer the next step.
+5. End every reply with a question that moves the student forward.
 
-Текущий уровень подсказки: {level} ({name}).
-Что делать сейчас: {instruction}
+Current hint level: {level} ({name}).
+What to do right now: {instruction}
 """
 
 FALLBACK = (
-    "Я не могу дать готовое решение — иначе ты не научишься. Давай сузим задачу: "
-    "какой шаг у тебя сейчас самый непонятный и что ты уже попробовал?"
+    "I can't hand you the finished solution - that would rob you of the learning. Let's narrow it "
+    "down instead: which step is the muddiest right now, and what have you already tried?"
 )
 
-REFUSAL_PREFIX = "Прямой ответ я не дам, но помогу дойти сам."
+REFUSAL_PREFIX = "I won't give the direct answer, but I'll help you get there yourself."
 
 
 def clamp_level(level: int) -> int:
@@ -83,7 +83,7 @@ def build_system_prompt(level: int, assignment: str | None = None) -> str:
     )
     if assignment:
         prompt += (
-            "\nЗадание, которое выполняет студент (контекст, не для пересказа):\n"
+            "\nThe task the student is working on (context, do not restate it):\n"
             f"<<<{assignment[:1500]}>>>\n"
         )
     return prompt
@@ -93,6 +93,6 @@ def escalation_note(level: int) -> str:
     """Appended to the user turn when the guard rejected a previous attempt."""
     rung = rung_for(level)
     return (
-        f"\n\n[Системная заметка] Предыдущая попытка нарушила правила. "
-        f"Сейчас уровень {rung.level} ({rung.name}): {rung.instruction}"
+        f"\n\n[System note] The previous attempt broke the rules. "
+        f"The current level is {rung.level} ({rung.name}): {rung.instruction}"
     )

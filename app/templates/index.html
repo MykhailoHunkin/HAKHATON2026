@@ -1,18 +1,18 @@
 {% extends "partials/base.html" %}
-{% block title %}Панель учителя · AI Tutor{% endblock %}
+{% block title %}Teacher panel · Binas OS{% endblock %}
 
 {% block content %}
 <section class="hero">
-  <h1>Ученики и их карточки</h1>
+  <h1>Students and their learner cards</h1>
   <p class="muted">
-    Ассистент не выдаёт готовых ответов: каждая попытка проверяется guard-ом,
-    а из истории промптов собирается карточка ученика.
+    The assistant never hands out ready-made answers: every attempt is checked by the guard,
+    and the learner card is built from the prompt history.
   </p>
 </section>
 
 {% if not students %}
   <div class="empty">
-    <p>База пуста. Загрузите демо-данные:</p>
+    <p>The database is empty. Load the demo data:</p>
     <pre><code>python -m scripts.seed</code></pre>
   </div>
 {% else %}
@@ -25,16 +25,16 @@
       {% if card %}
         <p class="badge level-{{ card.profile.level }}">{{ labels.level(card.profile.level) }}</p>
         <p>{{ card.profile.summary }}</p>
-        <div class="meter" title="Самостоятельность">
+        <div class="meter" title="Independence">
           <span style="width: {{ card.autonomy_pct }}%"></span>
         </div>
-        <p class="muted small">Самостоятельность: {{ card.autonomy_pct }}%</p>
+        <p class="muted small">Independence: {{ card.autonomy_pct }}%</p>
       {% else %}
-        <p class="muted">Карточка ещё не собрана.</p>
+        <p class="muted">The learner card has not been built yet.</p>
       {% endif %}
       <div class="actions">
-        <a class="btn" href="/chat/{{ student.id }}">Открыть чат</a>
-        <a class="btn ghost" href="/students/{{ student.id }}">Детали</a>
+        <a class="btn" href="/chat/{{ student.id }}">Open chat</a>
+        <a class="btn ghost" href="/students/{{ student.id }}">Details</a>
       </div>
     </article>
   {% endfor %}

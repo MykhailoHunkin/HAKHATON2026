@@ -26,7 +26,7 @@ def main() -> None:
                 Assignment(
                     course_id=course.id,
                     title="Smoke Assignment",
-                    statement="Демонстрационное задание для смоук-теста.",
+                    statement="Placeholder assignment used by the smoke test.",
                 )
             )
         db.commit()

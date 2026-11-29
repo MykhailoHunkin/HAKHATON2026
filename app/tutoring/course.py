@@ -1,4 +1,4 @@
-"""Typed access to the Tukey Tutor course: tasks, lessons, mistake types, achievements."""
+"""Typed access to the Binas OS course: tasks, lessons, mistake types, achievements."""
 
 from __future__ import annotations
 

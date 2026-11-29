@@ -70,7 +70,7 @@ def _assert_no_reference(html: str, where: str) -> None:
 
 def test_welcome_and_classic_dashboard(client) -> None:
     page = client.get("/")
-    assert page.status_code == 200 and "Tukey Tutor" in page.text
+    assert page.status_code == 200 and "Binas OS" in page.text
     assert "Welcome back" in page.text
     assert "I'm a student" in page.text
     assert "Create account" in page.text
