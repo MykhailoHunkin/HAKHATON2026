@@ -3,7 +3,7 @@
 {% block title %}Tasks{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Tasks</h1><p>Eight steps from variables to search algorithms, plus your own AI practice tasks.</p></div>
+  <div><h1>Tasks</h1><p>Eight steps from variables to search algorithms, a hands-on IoT lab, plus your own AI practice tasks.</p></div>
   <form method="post" action="/learn/{{ student.id }}/practice"><button class="btn btn-accent">✨ Create AI practice</button></form>
 </div>
 <div class="row between">
@@ -20,7 +20,7 @@
 <div class="task-list">
   {% for s in items %}
   <a class="card task-item" href="/learn/{{ student.id }}/tasks/{{ s.task.id }}">
-    <span class="step">{{ s.task.step or "✨" }}</span>
+    <span class="step">{{ s.task.step if not s.task.lab else "🔌" }}</span>
     <div class="grow">
       <div class="row"><strong>{{ s.task.title }}</strong>{{ ui.difficulty(s.task.difficulty) }}<span class="tag">{{ s.task.topic }}</span>{% if deadlines.get(s.task.id) %}<span class="tag warn">due {{ deadlines[s.task.id] }}</span>{% endif %}</div>
       <div class="muted small">{{ s.task.summary }}</div>

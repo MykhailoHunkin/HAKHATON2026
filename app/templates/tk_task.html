@@ -7,7 +7,7 @@
     <a class="small muted" href="/learn/{{ student.id }}/tasks">← All tasks</a>
     <h1>{{ task.title }}</h1>
     <div class="row small">
-      {% if task.step %}<span class="muted">Step {{ task.step }} of 8</span>{% else %}<span class="tag ai">AI practice</span>{% endif %}
+      {% if task.lab %}<span class="tag ai">IoT Lab</span>{% elif task.step %}<span class="muted">Step {{ task.step }} of 8</span>{% else %}<span class="tag ai">AI practice</span>{% endif %}
       {{ ui.difficulty(task.difficulty) }}<span class="tag">{{ task.topic }}</span><span class="tag">{{ task.xp }} XP</span>
       {% if deadline %}<span class="tag warn">due {{ deadline }}</span>{% endif %}
       {{ ui.status(state.status) }}
@@ -146,6 +146,7 @@
 window.tk = window.tk || {};
 (function () {
   const tests = {{ task.public().tests | tojson }};
+  const stubs = {{ stubs | default({}) | tojson }};
   const base = {{ base | tojson }};
   const editor = document.getElementById("editor");
   const log = document.getElementById("chat-log");
@@ -219,7 +220,7 @@ window.tk = window.tk || {};
   async function run(withTests) {
     if (!tk.runner) { consoleEl.textContent = "Code runner is off on this server (PYODIDE_URL is not set)."; return; }
     consoleEl.textContent = "Running…";
-    const result = await tk.runner.run(editor.value, withTests ? tests : []);
+    const result = await tk.runner.run(editor.value, withTests ? tests : [], stubs);
     consoleEl.textContent = (result.stdout || "") + (result.error ? "\n" + result.error : "") || "(no output)";
     if (!withTests) return;
     const r = await fetch(base + "/runs", {

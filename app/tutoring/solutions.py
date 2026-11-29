@@ -93,5 +93,17 @@ REFERENCE_SOLUTIONS: dict[str, str] = {
 }
 
 
+def _lab_references() -> dict[str, str]:
+    from app.tutoring.lab_data import LAB_ID, LAB_REFERENCE_FILES, bundle
+
+    return {LAB_ID: bundle(LAB_REFERENCE_FILES)}
+
+
+LAB_REFERENCE_SOLUTIONS: dict[str, str] = _lab_references()
+
+
 def reference_for(task_id: str) -> str:
-    return REFERENCE_SOLUTIONS.get(task_id, "")
+    for source in (REFERENCE_SOLUTIONS, LAB_REFERENCE_SOLUTIONS):
+        if task_id in source:
+            return source[task_id]
+    return ""

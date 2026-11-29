@@ -58,17 +58,10 @@ _HINT_MARKERS = (
     r"what happens if",
 )
 
-
-@dataclass
-class GuardResult:
-    verdict: str
-    score: float
-    reasons: list[str] = field(default_factory=list)
-    matched: list[str] = field(default_factory=list)
-
-    @property
-    def blocked(self) -> bool:
-        return self.verdict != VERDICT_OK
+_LAB_LINE = re.compile(
+    r"^\s*(?:from\s+\S+\s+import|import\s+\w|def\s|class\s|return\s|assert\s|"
+    r"(?:self|cls)\.|@\w|[A-Za-z_]\w*\s*=\s*[^=]|[A-Za-z_][\w.]*\()",
+)
 
 
 def _code_line_ratio(text: str) -> float:
@@ -85,8 +78,49 @@ def _fenced_blocks(text: str) -> list[str]:
     return re.findall(r"```[a-zA-Z0-9_+-]*\n(.*?)```", text, re.DOTALL)
 
 
-def check(text: str) -> GuardResult:
-    """Score a tutor answer. Higher score = more likely to be a leaked solution."""
+@dataclass
+class GuardResult:
+    verdict: str
+    score: float
+    reasons: list[str] = field(default_factory=list)
+    matched: list[str] = field(default_factory=list)
+
+    @property
+    def blocked(self) -> bool:
+        return self.verdict != VERDICT_OK
+
+
+# Lab tasks are MicroPython projects: `from x import y` and `name = value` are ordinary prose
+# companions there, so the generic ratio test cannot separate a hint from a solution. Lab mode
+# therefore bans code outright instead of scoring it: level 3 is words only, by design.
+_LAB_DEF = re.compile(
+    r"^\s*(?:async\s+)?(?:def|class)\s+\w+|^\s*@\w+", re.IGNORECASE | re.MULTILINE
+)
+
+
+def _lab_code_offence(text: str) -> str:
+    if _fenced_blocks(text):
+        return "fenced code block"
+    if _LAB_DEF.search(text):
+        return "def or class in the prose"
+    body = [
+        line
+        for line in text.splitlines()
+        if line.strip() and not line.strip().startswith(("#", "-", "*", ">", "|"))
+    ]
+    if len(body) >= 2:
+        code_like = sum(1 for line in body if _LAB_LINE.search(line))
+        if code_like >= 3 or code_like / len(body) >= 0.5:
+            return f"{code_like}/{len(body)} lines look like code"
+    return ""
+
+
+def check(text: str, *, lab: bool = False) -> GuardResult:
+    """Score a tutor answer. Higher score = more likely to be a leaked solution.
+
+    `lab=True` switches to the strict lab policy: any code at all is a leak, because the
+    student must type every line themselves.
+    """
     if not text or not text.strip():
         return GuardResult(VERDICT_OK, 0.0, ["empty"])
 
@@ -94,6 +128,11 @@ def check(text: str) -> GuardResult:
     reasons: list[str] = []
     matched: list[str] = []
     score = 0.0
+
+    if lab:
+        offence = _lab_code_offence(text)
+        if offence:
+            return GuardResult(VERDICT_CODE, 1.0, ["lab_code_ban"], [offence])
 
     for pattern in _ANSWER_PHRASES:
         if re.search(pattern, lowered):

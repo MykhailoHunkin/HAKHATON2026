@@ -39,6 +39,7 @@ DEADLINE = "tk.deadline"
 ANNOUNCE = "tk.announce"
 INSIGHT = "tk.insight"
 SUMMARY = "tk.summary"
+PROMPT_ATTACK = "tk.prompt_attack"
 
 
 def ensure_course(db: Session) -> dict[str, Assignment]:
