@@ -5,7 +5,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.llm.openai_compatible import EchoTutorProvider, ScriptedProvider
 from app.main import app
-from app.models import User
+from app.models import ChatSession, User
 from app.routers.tukey import tutor_provider
 from app.services.tukey import KEPT_NOTE
 from app.services.tukey_demo import NAMES, seed_demo_class
@@ -123,6 +123,57 @@ def test_teacher_pages_render(client, demo) -> None:
     csv = client.get("/teach/export.csv")
     assert csv.headers["content-type"].startswith("text/csv")
     assert len(csv.text.strip().splitlines()) == len(NAMES) + 1
+
+
+def test_teacher_home_has_scrollable_students_without_recent_activity(client, demo) -> None:
+    home = client.get("/teach").text
+    assert 'class="main teacher-home-main"' in home
+    assert 'class="card teacher-students-card"' in home
+    assert 'class="table-wrap"' in home
+    assert 'tabindex="0" aria-label="Students table"' in home
+    assert "Recent activity" not in home
+    assert "Class statistics" in home
+
+    css = client.get("/static/css/tukey.css").text
+    assert ".teacher-students-card .table-wrap" in css
+    assert "max-height: min(45vh, 420px)" in css
+    assert "scrollbar-width: none" in css
+    assert ".teacher-students-card .table-wrap::-webkit-scrollbar" in css
+
+
+def test_teacher_analytics_has_brief_and_metrics(client, demo) -> None:
+    page = client.get("/teach/analytics").text
+    assert "CLASS INTELLIGENCE" in page
+    assert "Turn class data into a plan" in page
+    assert "Where tests fail" in page
+    assert "Mistake patterns" in page
+    assert "Students to check in with" in page
+    assert 'id="questions"' in page
+    assert "recorded mistakes across all tasks" in page
+
+
+def test_teacher_analytics_handles_empty_class(client) -> None:
+    page = client.get("/teach/analytics").text
+    assert "No mistakes yet" in page
+    assert "No failed runs for this task yet." in page
+
+
+def test_general_chat_formats_assistant_and_has_working_prompt_buttons(client, student, db) -> None:
+    empty = client.get(f"/learn/{student.id}").text
+    assert 'type="button" data-chat-prompt="Explain Python loops with a simple example."' in empty
+    assert "button.dataset.chatPrompt" in empty
+
+    STATE["provider"] = ScriptedProvider(["**Loops** repeat instructions.\n\n- Read the condition\n- Repeat the body"])
+    turn = client.post(f"/learn/{student.id}/chat/send", data={"content": "**My question**"})
+    assert turn.status_code == 200
+    assert "<strong>Loops</strong>" in turn.text
+    assert "<li>Read the condition</li>" in turn.text
+    assert "**My question**" in turn.text
+
+    session = db.query(ChatSession).filter(ChatSession.student_id == student.id).first()
+    history = client.get(f"/learn/{student.id}?session_id={session.id}").text
+    assert "<strong>Loops</strong>" in history
+    assert "<li>Read the condition</li>" in history
 
 
 def test_task_page_greets_and_chat_actions(client, student) -> None:
