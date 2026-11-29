@@ -2,51 +2,98 @@
 {% import "partials/tk_macros.html" as ui %}
 {% block title %}Teacher · Analytics{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><h1>Analytics</h1><p>Where the class gets stuck, and what to do about it in the next lesson.</p></div>
-  <form method="get" class="row">
-    <select name="task" onchange="this.form.submit()" aria-label="Filter by task">
-      <option value="">All tasks</option>
-      {% for t in course %}<option value="{{ t.id }}" {{ 'selected' if task_filter == t.id }}>{{ t.step }}. {{ t.title }}</option>{% endfor %}
-    </select>
-  </form>
-</div>
-
-<section class="card stack">
-  <h2>🤖 AI summary for the next lesson</h2>
-  <div hx-get="/teach/summary" hx-trigger="load" hx-swap="outerHTML"><p class="muted">Analysing class results…</p></div>
-</section>
-
-<div class="grid g2" style="margin-top:1rem">
-  <section class="card stack"><h2>🧱 Failed runs per test</h2>{{ charts.hbars(fails, "#ef4444") }}</section>
-  <section class="card stack"><h2>🐞 Mistake types</h2>{{ charts.hbars(kinds) }}</section>
-</div>
-
-<div class="grid g2" style="margin-top:1rem">
-  <section class="card stack">
-    <h2>🆘 Stuck students</h2>
-    {% for r in stuck %}
-    <div class="row between small"><strong>{{ r.student.name }}</strong><span class="muted">{{ r.reason }}</span></div>
-    {% else %}<p class="muted">Nobody is stuck right now.</p>{% endfor %}
-    <h3>Success dynamics, 14 days</h3>
-    {{ charts.line(series | map(attribute="pct") | list, series | map(attribute="day") | map("string") | list) }}
-  </section>
-  <section class="card stack" id="questions">
-    <h2>✉ Student questions</h2>
-    {% for q in questions %}
-    <div class="card tight stack">
-      <div class="row between small"><strong>{{ q.student }}</strong><span class="muted">{{ q.task }} · {{ q.at | ago }}</span></div>
-      <div>{{ q.body }}</div>
-      {% if q.reply %}
-      <div class="small"><span class="badge-pass">Your reply:</span> {{ q.reply }}</div>
-      {% else %}
-      <form method="post" action="/teach/questions/{{ q.id }}/reply" class="row">
-        <input type="text" name="body" placeholder="Reply…" required class="grow" aria-label="Reply to {{ q.student }}">
-        <button class="btn btn-sm btn-accent">Reply</button>
-      </form>
-      {% endif %}
+<div class="analytics-page">
+  <header class="analytics-header">
+    <div>
+      <span class="eyebrow">CLASS INTELLIGENCE</span>
+      <h1>Analytics<span class="analytics-title-dot">.</span></h1>
+      <p>Spot patterns, support students, plan the next lesson.</p>
     </div>
-    {% else %}<p class="muted">No questions yet.</p>{% endfor %}
+    <form method="get" class="analytics-filter">
+      <label for="analytics-task">Explore task</label>
+      <select id="analytics-task" name="task" onchange="this.form.submit()">
+        <option value="">All tasks</option>
+        {% for t in course %}<option value="{{ t.id }}" {{ 'selected' if task_filter == t.id }}>{{ t.step }}. {{ t.title }}</option>{% endfor %}
+      </select>
+    </form>
+  </header>
+
+  <div class="analytics-metrics" aria-label="Class at a glance">
+    <div class="analytics-metric"><span class="analytics-metric-icon">◉</span><strong>{{ kpis.students }}</strong><span>Students</span></div>
+    <div class="analytics-metric"><span class="analytics-metric-icon is-green">✓</span><strong>{{ kpis.completed }}</strong><span>Tasks completed</span></div>
+    <div class="analytics-metric"><span class="analytics-metric-icon is-red">↘</span><strong>{{ failures_total }}</strong><span>Failed checks{{ ' · selected task' if task_filter }}</span></div>
+    <div class="analytics-metric"><span class="analytics-metric-icon is-amber">!</span><strong>{{ kpis.attention }}</strong><span>Need attention</span></div>
+  </div>
+
+  <section class="analytics-brief">
+    <div class="analytics-section-head">
+      <div><span class="eyebrow">NEXT LESSON BRIEF</span><h2>Turn class data into a plan</h2></div>
+      <span class="analytics-live-pill">✦ Lesson insight</span>
+    </div>
+    <div hx-get="/teach/summary" hx-trigger="load" hx-swap="outerHTML"><p class="muted">Analysing class results…</p></div>
+  </section>
+
+  <div class="analytics-grid">
+    <section class="card analytics-panel analytics-failures">
+      <div class="analytics-section-head"><div><span class="eyebrow">FRICTION POINTS</span><h2>Where tests fail</h2></div><span class="analytics-panel-count">Top {{ fails|length }}</span></div>
+      {% if fails %}
+      <ol class="analytics-ranked-list">
+        {% for label, count in fails %}
+        <li>
+          <span class="analytics-rank">{{ '%02d'|format(loop.index) }}</span>
+          <div class="analytics-rank-main"><div class="analytics-rank-label">{{ label }}</div><div class="analytics-rank-track"><span style="width:{{ (count / fails[0][1] * 100)|round }}%"></span></div></div>
+          <strong>{{ count }}</strong>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted">No failed runs for this task yet.</p>{% endif %}
+    </section>
+
+    <section class="card analytics-panel analytics-mistakes">
+      <div class="analytics-section-head"><div><span class="eyebrow">ERROR SIGNALS</span><h2>Mistake patterns</h2></div></div>
+      <div class="analytics-mistake-hero">
+        <div class="analytics-donut" style="--donut-value:{{ top_mistake_pct }}%" role="img" aria-label="Top mistake type represents {{ top_mistake_pct }} percent of recorded mistakes"><span><strong>{{ top_mistake_pct }}%</strong><small>top type</small></span></div>
+        <div><span class="muted small">Most frequent mistake</span><strong>{{ kinds[0][0] if kinds else 'No mistakes yet' }}</strong><p class="muted small">{{ total_mistakes }} recorded mistakes across all tasks</p></div>
+      </div>
+      <div class="analytics-kind-list">
+        {% for label, count in kinds %}
+        <div class="analytics-kind"><div class="row between small"><span>{{ label }}</span><strong>{{ count }}</strong></div><div class="analytics-rank-track"><span style="width:{{ (count / kinds[0][1] * 100)|round }}%"></span></div></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card analytics-panel analytics-trend">
+      <div class="analytics-section-head"><div><span class="eyebrow">MOMENTUM</span><h2>Success over time</h2></div><span class="analytics-panel-count">Last 14 days</span></div>
+      <p class="muted small">Share of runs where all tests pass.</p>
+      <div class="analytics-chart">{{ charts.line(series | map(attribute="pct") | list, series | map(attribute="day") | map("string") | list) }}</div>
+    </section>
+
+    <section class="card analytics-panel analytics-stuck">
+      <div class="analytics-section-head"><div><span class="eyebrow">PERSONAL FOLLOW-UP</span><h2>Students to check in with</h2></div><span class="analytics-panel-count">{{ stuck|length }}</span></div>
+      {% for r in stuck %}
+      <div class="analytics-student"><span class="avatar">{{ ui.initials(r.student.name) }}</span><div><strong>{{ r.student.name }}</strong><p class="muted small">{{ r.reason }}</p></div><a class="analytics-student-marker" href="/teach/students?q={{ r.student.name|urlencode }}" aria-label="View {{ r.student.name }} in students">View ↗</a></div>
+      {% else %}<p class="muted">Nobody is stuck right now.</p>{% endfor %}
+    </section>
+  </div>
+
+  <section class="card analytics-panel analytics-questions" id="questions">
+    <div class="analytics-section-head"><div><span class="eyebrow">INBOX</span><h2>Student questions</h2></div><span class="analytics-panel-count">{{ questions|length }}</span></div>
+    <div class="analytics-question-grid">
+      {% for q in questions %}
+      <div class="analytics-question">
+        <div class="row between small"><strong>{{ q.student }}</strong><span class="muted">{{ q.task }} · {{ q.at | ago }}</span></div>
+        <p>{{ q.body }}</p>
+        {% if q.reply %}
+        <div class="small"><span class="badge-pass">Your reply:</span> {{ q.reply }}</div>
+        {% else %}
+        <form method="post" action="/teach/questions/{{ q.id }}/reply" class="row">
+          <input type="text" name="body" placeholder="Reply…" required class="grow" aria-label="Reply to {{ q.student }}">
+          <button class="btn btn-sm btn-accent">Reply</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}<p class="muted">No questions yet.</p>{% endfor %}
+    </div>
   </section>
 </div>
 {% endblock %}

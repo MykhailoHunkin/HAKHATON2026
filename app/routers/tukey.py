@@ -581,16 +581,25 @@ def teacher_analytics(request: Request, task: str = "", db: Session = Depends(ge
                       settings: Settings = Depends(get_settings)):
     ctx = _teacher_ctx(db, "analytics")
     view = ctx["view"]
+    failure_counts = view.failed_tests()
     fails = [
-        (f"{tid} · {name}", c) for (tid, name), c in view.failed_tests().most_common(12)
+        (f"{tid} · {name}", c) for (tid, name), c in failure_counts.most_common()
         if not task or tid == task
-    ]
+    ][:12]
+    all_kinds = view.mistake_kinds()
+    kinds = all_kinds.most_common(8)
+    stuck = view.stuck()
+    total_mistakes = sum(all_kinds.values())
     return _render(request, "tk_teacher_analytics.html", {
         **ctx,
         "task_filter": task,
         "fails": fails,
-        "kinds": view.mistake_kinds().most_common(8),
-        "stuck": view.stuck(),
+        "kinds": kinds,
+        "stuck": stuck,
+        "kpis": view.kpis(),
+        "failures_total": sum(count for (tid, _), count in failure_counts.items() if not task or tid == task),
+        "total_mistakes": total_mistakes,
+        "top_mistake_pct": round(100 * kinds[0][1] / total_mistakes) if total_mistakes else 0,
         "series": view.success_series(),
         "questions": st.questions(db),
         "course": COURSE,

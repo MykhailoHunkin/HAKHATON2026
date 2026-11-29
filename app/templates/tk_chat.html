@@ -17,7 +17,7 @@
         {% for message in session.messages %}
           <div class="student-message {{ 'is-user' if message.role == 'student' else 'is-assistant' }}">
             <div class="student-message-label">{{ "You" if message.role == "student" else "AI Tutor" }}</div>
-            <div class="student-message-text">{{ message.content }}</div>
+            <div class="student-message-text">{{ message.content | md if message.role == 'assistant' else message.content }}</div>
           </div>
         {% endfor %}
       {% else %}
@@ -25,7 +25,11 @@
           <div class="chat-empty-icon">✦</div>
           <h3>Ask anything, learn everything</h3>
           <p>Ask me anything - I answer in full, with examples. On your current task I explain every step of the algorithm instead of handing you the finished answer.</p>
-          <div class="prompt-suggestions"><span>Explain a Python concept</span><span>Help me find my mistake</span><span>Give me a practice problem</span></div>
+          <div class="prompt-suggestions">
+            <button type="button" data-chat-prompt="Explain Python loops with a simple example.">Explain a Python concept</button>
+            <button type="button" data-chat-prompt="Help me find my mistake. I'll paste my code and error message.">Help me find my mistake</button>
+            <button type="button" data-chat-prompt="Give me a beginner Python practice problem without the solution.">Give me a practice problem</button>
+          </div>
         </div>
       {% endif %}
     </div>
@@ -42,6 +46,13 @@
 
 {% block scripts %}
 <script>
+  document.querySelectorAll('[data-chat-prompt]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const composer = document.querySelector('.student-composer textarea');
+      composer.value = button.dataset.chatPrompt;
+      composer.focus();
+    });
+  });
   document.querySelector('.student-composer textarea')?.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
