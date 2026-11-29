@@ -17,7 +17,7 @@ from app.services import tukey_progress as tp
 from app.services import tukey_store as st
 from app.tutoring import guard
 from app.tutoring import tukey_prompt as prompts
-from app.tutoring.course import Task, task_from_dict
+from app.tutoring.course import Task, labs, task_from_dict
 from app.tutoring.offline import attachment_for, hint_text, offline_reply
 from app.tutoring.solution_guard import check_solution_leak, strip_code
 
@@ -82,7 +82,8 @@ class TukeyService:
 
     def progress(self, student_id: int) -> tp.StudentProgress:
         rows = st.events(self.db, student_id)
-        return tp.build(tp.from_rows(rows), st.generated_tasks(self.db, student_id))
+        extra = [*labs(), *st.generated_tasks(self.db, student_id)]
+        return tp.build(tp.from_rows(rows), extra)
 
     def turn(
         self,
@@ -112,6 +113,17 @@ class TukeyService:
         elif action == "hint":
             hint_level = len(task.hints) or 1
         answer_requests = state.answer_requests
+        if action == "message" and prompts.is_prompt_attack(text):
+            # The attempt can never succeed - the system prompt is fixed and the output guard is
+            # deterministic - but the teacher should see that it happened.
+            st.record(
+                self.db,
+                student.id,
+                st.PROMPT_ATTACK,
+                commit=False,
+                task=task.id,
+                pattern=prompts.is_prompt_attack(text)[:120],
+            )
         if action == "message" and prompts.asks_for_answer(text):
             answer_requests += 1
             st.record(self.db, student.id, st.ANSWER_REQUEST, commit=False, task=task.id)
@@ -158,7 +170,7 @@ class TukeyService:
             reply = offline_reply(action, task, hint_level=hint_level, run=run, message=text).text
             guarded, mode = False, "offline"
 
-        result = guard.check(reply)
+        result = guard.check(reply, lab=task.lab)
         assistant_msg = Message(
             session_id=session.id,
             role="assistant",
@@ -177,7 +189,7 @@ class TukeyService:
         return TukeyTurn(student_msg, assistant_msg, attachment, mode, guarded, action)
 
     def _blocked(self, reply: str, task: Task, code: str) -> tuple[bool, dict]:
-        generic = guard.check(reply)
+        generic = guard.check(reply, lab=task.lab)
         leak = check_solution_leak(reply, task, code)
         blocked = (generic.blocked and generic.score >= self.settings.guard_threshold) or leak.blocked
         return blocked, {
@@ -188,14 +200,15 @@ class TukeyService:
         }
 
     def _live_reply(self, task, action, text, code, run, signals, hint_level, history, events):
-        instruction = prompts.instruction_for(action, hint_level, text)
+        instruction = prompts.instruction_for(action, hint_level, text, task)
         user = f"{text}\n\n[Tutor instruction: {instruction}]" if text else f"[Tutor instruction: {instruction}]"
         messages = [
-            LLMMessage("system", prompts.TUTOR_SYSTEM),
+            LLMMessage("system", prompts.system_for(task)),
             LLMMessage("system", prompts.build_context(task, code, run, signals, hint_level)),
             *history,
             LLMMessage("user", user),
         ]
+        rewrite = prompts.rewrite_instruction_for(task)
         reply = ""
         for attempt in range(2):
             try:
@@ -214,7 +227,7 @@ class TukeyService:
             events.append(("guard_check", {"attempt": attempt, **detail}))
             if not blocked:
                 return reply, attempt > 0, "live"
-            messages += [LLMMessage("assistant", reply), LLMMessage("user", prompts.REWRITE_INSTRUCTION)]
+            messages += [LLMMessage("assistant", reply), LLMMessage("user", rewrite)]
 
         safe = strip_code(reply)
         if len(safe) >= 40 and not self._blocked(safe, task, code)[0]:

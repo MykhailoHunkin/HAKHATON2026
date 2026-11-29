@@ -7,34 +7,86 @@ window.tk = window.tk || {};
   const DRIVER = `
 import io, sys, json, traceback, os, tempfile
 
-def _tt_run(code, tests_json):
+MARKER = "# === file: "
+
+def _tt_split(code):
+    """Split a project blob into files. Text without markers is a single script."""
+    files, name, buf = {}, None, []
+    def flush():
+        if name is not None:
+            files[name] = "".join(buf)
+    for line in code.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith(MARKER) and stripped.endswith("==="):
+            flush()
+            name, buf = stripped[len(MARKER):-3].strip(), []
+        elif name is not None:
+            buf.append(line)
+    flush()
+    return files
+
+def _tt_write(root, files):
+    for path, body in files.items():
+        full = os.path.join(root, path)
+        parent = os.path.dirname(full)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(full, "w") as fh:
+            fh.write(body)
+
+def _tt_case(t, shared, baseline):
+    item = {"name": t["name"], "passed": False}
+    try:
+        ns = dict(shared) if shared is not None else {"__name__": "__main__"}
+        exec(compile(t["code"], "test.py", "exec"), ns)
+        item["passed"] = True
+    except AssertionError as e:
+        item["error_type"] = "AssertionError"
+        item["error"] = str(e) or "assertion failed"
+    except BaseException as e:
+        item["error_type"] = type(e).__name__
+        item["error"] = "".join(traceback.format_exception_only(type(e), e)).strip()
+    finally:
+        # Drop modules a test imported so the next one boots from clean state.
+        for mod in set(sys.modules) - baseline:
+            del sys.modules[mod]
+    return item
+
+def _tt_run(code, tests_json, files_json):
     tests = json.loads(tests_json)
-    os.chdir(tempfile.mkdtemp())
+    stubs = json.loads(files_json or "{}")
+    root = tempfile.mkdtemp()
+    os.chdir(root)
     buf = io.StringIO()
     old = sys.stdout
     sys.stdout = buf
     res = {"ok": True, "stdout": "", "tests": []}
-    ns = {"__name__": "__main__"}
+    project = _tt_split(code)
     try:
-        exec(compile(code, "solution.py", "exec"), ns)
-    except BaseException as e:
-        res["ok"] = False
-        res["error_type"] = type(e).__name__
-        res["error"] = "".join(traceback.format_exception_only(type(e), e)).strip()
-    if res["ok"]:
-        for t in tests:
-            item = {"name": t["name"], "passed": False}
+        if project:
+            # Multi-file lab project: files on disk, tests import them for real.
+            _tt_write(root, project)
+            _tt_write(root, stubs)
+            sys.path.insert(0, root)
+            baseline = set(sys.modules)
+            for t in tests:
+                res["tests"].append(_tt_case(t, None, baseline))
+            res["files"] = sorted(project)
+        else:
+            # Single script: one namespace shared with every test, as before.
+            shared = {"__name__": "__main__"}
+            baseline = set(sys.modules)
             try:
-                exec(compile(t["code"], "test.py", "exec"), dict(ns))
-                item["passed"] = True
-            except AssertionError as e:
-                item["error_type"] = "AssertionError"
-                item["error"] = str(e) or "assertion failed"
+                exec(compile(code, "solution.py", "exec"), shared)
             except BaseException as e:
-                item["error_type"] = type(e).__name__
-                item["error"] = "".join(traceback.format_exception_only(type(e), e)).strip()
-            res["tests"].append(item)
-    sys.stdout = old
+                res["ok"] = False
+                res["error_type"] = type(e).__name__
+                res["error"] = "".join(traceback.format_exception_only(type(e), e)).strip()
+            if res["ok"]:
+                for t in tests:
+                    res["tests"].append(_tt_case(t, shared, baseline))
+    finally:
+        sys.stdout = old
     res["stdout"] = buf.getvalue()[-4000:]
     return json.dumps(res)
 `;
@@ -47,7 +99,7 @@ onmessage = async (e) => {
   await ready;
   const started = performance.now();
   try {
-    const out = JSON.parse(py.globals.get("_tt_run")(e.data.code, JSON.stringify(e.data.tests || [])));
+    const out = JSON.parse(py.globals.get("_tt_run")(e.data.code, JSON.stringify(e.data.tests || []), e.data.stubs || "{}"));
     postMessage({ type: "result", id: e.data.id, result: { ...out, ms: Math.round(performance.now() - started) } });
   } catch (err) {
     postMessage({ type: "result", id: e.data.id, result: { ok: false, stdout: "", error: String(err), error_type: "RuntimeError", tests: [], ms: 0 } });
@@ -72,7 +124,7 @@ onmessage = async (e) => {
   }
 
   tk.runner = {
-    async run(code, tests) {
+    async run(code, tests, stubs) {
       if (!worker) spawn();
       try { await ready; } catch (e) {
         worker = null;
@@ -89,7 +141,7 @@ onmessage = async (e) => {
           });
         }, TIMEOUT_MS);
         pending.set(id, (r) => { clearTimeout(timer); resolve(r); });
-        worker.postMessage({ id, code, tests });
+        worker.postMessage({ id, code, tests, stubs: JSON.stringify(stubs || {}) });
       });
     },
   };

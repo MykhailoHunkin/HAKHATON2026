@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from app.models import User, utcnow
 from app.services import tukey_progress as tp
 from app.services import tukey_store as st
-from app.tutoring.course import COURSE
+from app.tutoring.course import COURSE, labs
 
 INACTIVE_DAYS = 5
 STUCK_FAIL_STREAK = 3
 STUCK_ANSWER_REQUESTS = 3
+ATTACKS_NEEDS_ATTENTION = 2
 
 
 @dataclass
@@ -31,6 +32,9 @@ class StudentRow:
 
 
 def _status(p: tp.StudentProgress, now: datetime) -> tuple[str, str]:
+    attacks = sum(s.prompt_attacks for s in p.tasks.values())
+    if attacks >= ATTACKS_NEEDS_ATTENTION:
+        return "Needs attention", f"tried to change the tutor's rules {attacks}×"
     for s in p.active:
         if s.fail_streak >= STUCK_FAIL_STREAK:
             return "Needs attention", f"{s.fail_streak} failed runs in a row on “{s.task.title}”"
@@ -53,7 +57,10 @@ class ClassView:
             by_actor[row.actor_id].append(row)
         self.rows: list[StudentRow] = []
         for student in st.students(db):
-            progress = tp.build(tp.from_rows(by_actor.get(student.id, [])), st.generated_tasks(db, student.id))
+            progress = tp.build(
+                tp.from_rows(by_actor.get(student.id, [])),
+                [*labs(), *st.generated_tasks(db, student.id)],
+            )
             status, reason = _status(progress, self.now)
             self.rows.append(StudentRow(student, progress, status, reason))
         self.deadlines = st.deadlines(db)

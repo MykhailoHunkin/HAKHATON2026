@@ -12,12 +12,16 @@
     <div class="card tight"><div class="kpi">{{ p.completed|length }}</div><div class="kpi-label">Completed</div></div>
     <div class="card tight"><div class="kpi">{{ p.hints_used }}</div><div class="kpi-label">Hints</div></div>
   </div>
+  {% set attacks = p.tasks.values() | map(attribute="prompt_attacks") | sum %}
+  {% if attacks %}
+  <div class="notice warn">Rule-change attempts: <strong>{{ attacks }}</strong>. All were refused; the tutor's rules can't be rewritten from the chat.</div>
+  {% endif %}
   <h3>Tasks</h3>
   <table>
     <thead><tr><th>Task</th><th>Status</th><th>Hints</th><th>Runs</th></tr></thead>
     <tbody>
     {% for t in course %}{% set s = p.tasks[t.id] %}
-    <tr><td>{{ t.step }}. {{ t.title }}</td><td>{{ ui.status(s.status) }}</td><td>{{ s.hints_used }}</td><td>{{ s.runs }}{% if s.failed_runs %} <span class="muted small">({{ s.failed_runs }} failed)</span>{% endif %}</td></tr>
+    <tr><td>{% if t.lab %}🔌{% else %}{{ t.step }}.{% endif %} {{ t.title }}</td><td>{{ ui.status(s.status) }}</td><td>{{ s.hints_used }}</td><td>{{ s.runs }}{% if s.failed_runs %} <span class="muted small">({{ s.failed_runs }} failed)</span>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

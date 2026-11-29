@@ -38,6 +38,11 @@ class Task:
     quick_prompts: list[str]
     material_ids: list[str]
     generated: bool = False
+    lab: bool = False
+
+    @property
+    def is_lab(self) -> bool:
+        return self.lab
 
     def public(self) -> dict:
         return {
@@ -55,6 +60,7 @@ class Task:
             "function_names": list(self.function_names),
             "tests": [{"name": t.name, "code": t.code} for t in self.tests],
             "generated": self.generated,
+            "lab": self.lab,
         }
 
 
@@ -107,6 +113,7 @@ def task_from_dict(raw: dict, generated: bool = False) -> Task:
         quick_prompts=[str(x) for x in raw.get("quick_prompts", [])],
         material_ids=[str(x) for x in raw.get("material_ids", [])],
         generated=generated or bool(raw.get("generated", False)),
+        lab=bool(raw.get("lab", False)),
     )
 
 
@@ -118,7 +125,24 @@ _LESSONS = {m.id: m for m in LESSONS}
 
 
 def task_by_id(task_id: str) -> Task | None:
-    return _TASKS.get(task_id)
+    task = _TASKS.get(task_id)
+    if task is not None:
+        return task
+    # Lazy: `lab_data` imports this module for its dataclasses.
+    from app.tutoring.lab_data import lab_task_by_id
+
+    return lab_task_by_id(task_id)
+
+
+def labs() -> tuple[Task, ...]:
+    """Lab tasks live in `lab_data` to keep `COURSE` (and its progress maths) untouched."""
+    from app.tutoring.lab_data import LABS
+
+    return LABS
+
+
+def all_tasks() -> tuple[Task, ...]:
+    return (*COURSE, *labs())
 
 
 def material_by_id(material_id: str) -> Material | None:

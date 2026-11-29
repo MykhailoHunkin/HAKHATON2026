@@ -29,10 +29,12 @@ from app.tutoring.course import (
     LESSONS,
     MAX_HINTS,
     TOPICS,
+    all_tasks,
     classify_error,
     material_by_id,
     materials_for,
 )
+from app.tutoring.lab_data import LAB_STUBS
 
 router = APIRouter(include_in_schema=False)
 
@@ -393,6 +395,7 @@ def task_page(request: Request, student_id: int, task_id: str, tab: str = "chat"
         "lessons": materials_for(task),
         "deadline": ctx["deadlines"].get(task.id),
         "questions": [x for x in st.questions(db, student.id) if x["task"] == task.id],
+        "stubs": LAB_STUBS if task.lab else {},
     }, settings)
 
 
@@ -543,7 +546,7 @@ def teacher_students(request: Request, q: str = "", db: Session = Depends(get_db
 def teacher_student_drawer(request: Request, student_id: int, db: Session = Depends(get_db)):
     _student(db, student_id)
     row = ClassView(db).row(student_id)
-    return templates.TemplateResponse(request, "partials/tk_drawer.html", {"row": row, "course": COURSE})
+    return templates.TemplateResponse(request, "partials/tk_drawer.html", {"row": row, "course": all_tasks()})
 
 
 @router.get("/teach/tasks", response_class=HTMLResponse)

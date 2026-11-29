@@ -42,6 +42,7 @@ class TaskState:
     failed_runs: int = 0
     fail_streak: int = 0
     answer_requests: int = 0
+    prompt_attacks: int = 0
     xp_earned: int = 0
     why_answered: bool = False
     last_run: dict | None = None
@@ -122,7 +123,7 @@ class StudentProgress:
 
     @property
     def course_progress(self) -> int:
-        done = sum(1 for s in self.completed if not s.task.generated)
+        done = sum(1 for s in self.completed if not s.task.generated and not s.task.lab)
         return round(100 * done / len(COURSE))
 
     def streak(self, today: date | None = None) -> int:
@@ -233,6 +234,11 @@ def build(events: list[Event], extra_tasks: list[Task] | None = None) -> Student
             progress.log.append({"at": ev.at, "icon": "💡", "text": f"Hint {state.hints_used}/3 in “{state.task.title}”"})
         elif ev.action == st.ANSWER_REQUEST:
             state.answer_requests += 1
+        elif ev.action == st.PROMPT_ATTACK:
+            state.prompt_attacks += 1
+            progress.log.append(
+                {"at": ev.at, "icon": "🚩", "text": f"Tried to change the tutor's rules in “{state.task.title}”"}
+            )
         elif ev.action == st.RUN:
             _apply_run(state, p, ev, progress)
         elif ev.action == st.COMPLETED and state.completed_at is None:

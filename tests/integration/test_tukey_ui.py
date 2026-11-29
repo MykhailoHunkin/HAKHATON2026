@@ -9,8 +9,9 @@ from app.models import User
 from app.routers.tukey import tutor_provider
 from app.services.tukey import KEPT_NOTE
 from app.services.tukey_demo import NAMES, seed_demo_class
-from app.tutoring.course import COURSE, LESSONS
-from app.tutoring.solutions import REFERENCE_SOLUTIONS
+from app.tutoring.course import COURSE, LESSONS, all_tasks
+from app.tutoring.lab_data import LAB_ID, LAB_STUBS
+from app.tutoring.solutions import LAB_REFERENCE_SOLUTIONS, REFERENCE_SOLUTIONS
 
 pytestmark = pytest.mark.integration
 
@@ -45,22 +46,27 @@ def demo(db) -> list[User]:
 
 def _curated_text() -> str:
     parts = []
-    for task in COURSE:
+    for task in all_tasks():
         parts += [*task.hints, task.starter_code]
+        parts += [t.code for t in task.tests]
     for lesson in LESSONS:
         parts += [lesson.intro, lesson.example["code"], *(s["text"] for s in lesson.steps)]
+    # Simulators are public by design: the browser runner needs them to import `machine`.
+    parts += list(LAB_STUBS.values())
     return "\n".join(parts)
 
 
 def _reference_lines() -> list[str]:
     curated = _curated_text()
     lines = []
-    for body in REFERENCE_SOLUTIONS.values():
+    for body in {**REFERENCE_SOLUTIONS, **LAB_REFERENCE_SOLUTIONS}.values():
         for raw in body.splitlines():
             line = raw.strip()
             if len(line) > 14 and not line.startswith("def ") and line not in curated:
                 lines.append(line)
-    return lines
+    # A fragment of a public line is not a leak: the lab tests import the same names the
+    # reference uses, and long imports are wrapped in the test source.
+    return [line for line in lines if line not in curated]
 
 
 def _assert_no_reference(html: str, where: str) -> None:
@@ -88,6 +94,7 @@ def test_student_pages_render_and_never_show_reference(client, demo) -> None:
     pages = [f"/learn/{sid}", f"/learn/{sid}/tasks", f"/learn/{sid}/tasks?filter=completed&q=loop",
              f"/learn/{sid}/materials", f"/learn/{sid}/profile", f"/learn/{sid}/profile/insight"]
     pages += [f"/learn/{sid}/tasks/{t.id}?tab={tab}" for t in COURSE for tab in ("chat", "solution")]
+    pages += [f"/learn/{sid}/tasks/{LAB_ID}?tab={tab}" for tab in ("chat", "description", "tests", "hints", "solution")]
     pages += [f"/learn/{sid}/materials/{m.id}" for m in LESSONS]
     for url in pages:
         response = client.get(url)
