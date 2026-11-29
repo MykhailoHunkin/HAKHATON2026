@@ -78,3 +78,18 @@ def test_plain_text_is_ok_and_strip_code() -> None:
 def test_generic_guard_also_blocks_reference_solution(task) -> None:
     reply = f"```python\n{REFERENCE_SOLUTIONS[task.id]}```"
     assert guard.check(reply).blocked
+
+
+def test_a_method_body_of_the_lab_reference_is_recognised() -> None:
+    # The lab reference is classes with methods, so its bodies only exist if the splitter
+    # also stops at an indented `def`.
+    task = task_by_id("iot-lab-02-thsensor")
+    reply = (
+        "Your `run` should be:\n```python\n"
+        "while self.state is not None:\n"
+        "    self.state.enter()\n"
+        "    next_state = self.state.exec()\n"
+        "    self.state.exit()\n"
+        "    self.state = next_state\n```"
+    )
+    assert check_solution_leak(reply, task).reason == REASON_MATCHES

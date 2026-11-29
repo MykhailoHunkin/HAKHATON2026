@@ -27,8 +27,10 @@ class Settings(BaseSettings):
     llm_timeout: float = 60.0
     llm_temperature: float = 0.3
     # Reasoning-модели (deepseek, glm) тратят бюджет на размышление до первого
-    # символа ответа, поэтому бюджет надо держать с запасом.
-    llm_max_tokens: int = 1200
+    # символа ответа, поэтому бюджет надо держать с запасом: при 1200 модель
+    # сжигала весь лимит на reasoning и отдавала пустой content. 4000 хватает и
+    # на размышление, и на подробный разбор алгоритма.
+    llm_max_tokens: int = 4000
     llm_profile_max_tokens: int = 3000
 
     hint_budget: int = 3

@@ -90,3 +90,21 @@ def test_lab_mode_is_stricter_than_generic() -> None:
 def test_lab_mode_keeps_the_answer_phrase_rules() -> None:
     assert guard.check("The correct answer is DeviceManager", lab=True).blocked
 
+
+LAB = "iot-lab-02-thsensor"
+
+
+def test_lab_ban_is_scoped_to_the_lab() -> None:
+    general = "```python\ntotal = 0\nfor value in numbers:\n    total += value\n```"
+    assert not guard.check(general, lab=True, task_scoped=True, task_id=LAB).blocked
+
+    lab_code = "```python\nclass Button(ButtonMixin, BaseDevice):\n    pass\n```"
+    assert guard.check(lab_code, lab=True, task_scoped=True, task_id=LAB).blocked
+
+
+def test_lab_ban_catches_the_way_the_lab_is_actually_written() -> None:
+    # The lab reference is classes with methods, so a module-level `def` is not the shape
+    # a leak takes there.
+    text = "In `hw/base.py`:\n\n    def capabilities(self):\n        return ['TemperatureMixin']\n"
+    assert guard.check(text, lab=True, task_scoped=True, task_id=LAB).blocked
+

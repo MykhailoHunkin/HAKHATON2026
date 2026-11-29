@@ -170,7 +170,7 @@ class TukeyService:
             reply = offline_reply(action, task, hint_level=hint_level, run=run, message=text).text
             guarded, mode = False, "offline"
 
-        result = guard.check(reply, lab=task.lab)
+        result = guard.check(reply, lab=task.lab, task_scoped=True, task_id=task.id)
         assistant_msg = Message(
             session_id=session.id,
             role="assistant",
@@ -189,9 +189,11 @@ class TukeyService:
         return TukeyTurn(student_msg, assistant_msg, attachment, mode, guarded, action)
 
     def _blocked(self, reply: str, task: Task, code: str) -> tuple[bool, dict]:
-        generic = guard.check(reply, lab=task.lab)
+        # Task chat: only handing over this task's finished code is a leak. General questions,
+        # long explanations and demo snippets on other problems must all pass.
+        generic = guard.check(reply, lab=task.lab, task_scoped=True, task_id=task.id)
         leak = check_solution_leak(reply, task, code)
-        blocked = (generic.blocked and generic.score >= self.settings.guard_threshold) or leak.blocked
+        blocked = generic.blocked or leak.blocked
         return blocked, {
             "verdict": generic.verdict,
             "score": generic.score,
@@ -425,7 +427,8 @@ def record_run(db: Session, student: User, task: Task, raw: dict) -> dict:
         "passed": passed,
         "total": len(names),
     }
-    state = tp.build(tp.from_rows(st.events(db, student.id)), st.generated_tasks(db, student.id)).tasks.get(task.id)
+    extra = [*labs(), *st.generated_tasks(db, student.id)]
+    state = tp.build(tp.from_rows(st.events(db, student.id)), extra).tasks.get(task.id)
     st.record(db, student.id, st.RUN, commit=False, **payload)
     completed_now = bool(names) and passed == len(names) and not (state and state.completed_at)
     if completed_now:

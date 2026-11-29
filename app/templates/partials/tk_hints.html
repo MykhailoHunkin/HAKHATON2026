@@ -4,10 +4,10 @@
 </div>
 {% for hint in task.hints %}
 {% if loop.index <= state.hints_used %}
-<div class="hint-card"><strong>Hint {{ loop.index }}/{{ max_hints }}</strong> · {{ ["direction", "idea", "concrete step"][loop.index0] if loop.index0 < 3 else "" }}<br>{{ hint | md }}</div>
+<div class="hint-card"><strong>Hint {{ loop.index }}/{{ max_hints }}</strong> · {{ ["direction", "idea", "walkthrough"][loop.index0] if loop.index0 < 3 else "" }}<br>{{ hint | md }}</div>
 {% elif loop.index == state.hints_used + 1 %}
 <div class="hint-card locked row between">
-  <span>🔒 Hint {{ loop.index }}/{{ max_hints }} · {{ ["direction", "idea", "concrete step"][loop.index0] if loop.index0 < 3 else "" }}</span>
+  <span>🔒 Hint {{ loop.index }}/{{ max_hints }} · {{ ["direction", "idea", "walkthrough"][loop.index0] if loop.index0 < 3 else "" }}</span>
   <button class="btn btn-sm btn-accent" type="button" data-tk-action="hint">Unlock</button>
 </div>
 {% else %}
