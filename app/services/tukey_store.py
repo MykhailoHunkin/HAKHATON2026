@@ -155,7 +155,10 @@ def deadlines(db: Session) -> dict[str, str]:
 
 def announcements(db: Session, limit: int = 5) -> list[dict]:
     rows = events(db, actions=(ANNOUNCE,))[-limit:]
-    return [{"body": r.payload.get("body", ""), "at": r.created_at} for r in reversed(rows)]
+    return [
+        {"id": r.id, "body": r.payload.get("body", ""), "at": r.created_at}
+        for r in reversed(rows)
+    ]
 
 
 def questions(db: Session, student_id: int | None = None) -> list[dict]:

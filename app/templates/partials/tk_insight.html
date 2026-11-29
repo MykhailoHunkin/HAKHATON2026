@@ -1,7 +1,7 @@
-<div class="stack small">
-  <div><strong>🎯 Goals.</strong> {{ insight.goals }}</div>
-  <div><strong>💪 Strengths.</strong> {{ insight.strengths }}</div>
-  <div><strong>🌱 To improve.</strong> {{ insight.improve }}</div>
-  <div><strong>🧩 Learning style.</strong> {{ insight.style }}</div>
-  <div class="muted">{{ "Written by the AI tutor" if mode == "live" else "Built from your statistics (offline)" }}</div>
+<div class="profile-insight">
+  <div><span>🎯</span><p><strong>Your goals</strong>{{ insight.goals }}</p></div>
+  <div><span>💪</span><p><strong>Your strengths</strong>{{ insight.strengths }}</p></div>
+  <div><span>🌱</span><p><strong>Room to grow</strong>{{ insight.improve }}</p></div>
+  <div><span>🧩</span><p><strong>Learning style</strong>{{ insight.style }}</p></div>
+  <small>{{ "Written by the AI tutor" if mode == "live" else "Based on your learning activity" }}</small>
 </div>

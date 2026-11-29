@@ -5,10 +5,13 @@
 <div class="page-head">
   <div><h1>Materials</h1><p>Short lessons: steps, a diagram, a worked example and common mistakes.</p></div>
 </div>
-<div class="tabs">
-  <a href="?" class="{{ 'is-active' if not topic }}">All</a>
-  {% for t in topics %}<a href="?topic={{ t | urlencode }}" class="{{ 'is-active' if topic == t }}">{{ t }}</a>{% endfor %}
-</div>
+<form method="get" class="topic-filter">
+  <label for="material-topic">Topic</label>
+  <select id="material-topic" name="topic" onchange="this.form.submit()">
+    <option value="">All topics</option>
+    {% for t in topics %}<option value="{{ t }}" {{ 'selected' if topic == t }}>{{ t }}</option>{% endfor %}
+  </select>
+</form>
 <div class="grid g3">
   {% for m in lessons %}
   <a class="entry" href="/learn/{{ student.id }}/materials/{{ m.id }}">

@@ -9,7 +9,7 @@
     </header>
 
     {% for a in announcements %}
-    <div class="notice ok">📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></div>
+    <div class="notice ok" data-announcement="{{ a.id }}"><span>📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></span><button type="button" class="notice-close" data-dismiss-announcement aria-label="Close notification">×</button></div>
     {% endfor %}
 
     <div id="student-transcript" class="student-transcript">
