@@ -1,13 +1,13 @@
 ---
 id: T-0019
 title: IoT Lab 2 port, lab tutor prompt, level-3 code ban, prompt-attack counter
-status: in_progress
+status: merged
 branch: task/T-0019-iot-lab-port
 owner: MykhailoHunkin
 created: 2026-11-29
 updated: 2026-11-29
-stage_sha:
-pr:
+stage_sha: f651a652c3217467a356177e579f9c8f3da4ee50
+pr: 23
 ---
 
 ## Цель
