@@ -40,13 +40,28 @@ def _squash(line: str) -> str:
     return _AUGMENT.sub(r"\1\2=\3", compact)
 
 
+_DEF_AT = re.compile(r"\n(?=[ \t]*(?:async\s+)?def |# === file: )")
+_NOISE = re.compile(r"^(?:def |class |from |import |@)")
+
+
 def _bodies(reference: str) -> list[list[str]]:
+    """Split a reference into the line-bodies of its functions.
+
+    Splits on indented `def` and on the file markers of a bundled project: a lab is
+    classes with methods, and a split that only recognises a module-level `def` finds no
+    bodies at all there, which would leave the lab unprotected by the task-aware check.
+    Import, class and decorator lines are not body lines - they say nothing about what a
+    function does.
+    """
     out: list[list[str]] = []
-    for chunk in re.split(r"\n(?=def )", reference):
+    for chunk in _DEF_AT.split(reference):
         lines = [
             _norm(ln)
             for ln in chunk.splitlines()
-            if len(_norm(ln)) > 4 and _norm(ln) not in _TRIVIAL and not _norm(ln).startswith("def ")
+            if len(_norm(ln)) > 4
+            and _norm(ln) not in _TRIVIAL
+            and not _NOISE.match(_norm(ln))
+            and not _norm(ln).startswith("#")
         ]
         if len(lines) >= 2:
             out.append(lines)

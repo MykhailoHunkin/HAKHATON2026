@@ -106,13 +106,31 @@ def _check(run: dict | None) -> str:
     )
 
 
+def _walkthrough(task: Task, hint_level: int) -> str:
+    """Curated teaching reply for "just do it for me" when no model is available.
+
+    Deliberately not a refusal: it walks the algorithm in words and keeps only the code back.
+    """
+    lesson = _lesson(task)
+    if lesson is not None:
+        plan = "\n".join(f"{i}. **{s['title']}** - {s['text']}" for i, s in enumerate(lesson.steps, 1))
+    else:
+        plan = "\n".join(f"- {r}" for r in task.requirements)
+    return (
+        f"I won't type it for you - typing it is the part that makes it stick. What I will do is walk "
+        f"you through the whole thing, step by step.\n\n"
+        f"**What this task is really training:** breaking a problem into a plan before writing a line, "
+        f"then checking the plan one piece at a time.\n\n"
+        f"**The plan, in order:**\n{plan}\n\n"
+        f"**Start here:** {hint_text(task, hint_level)}\n\n"
+        f"Which of these steps should I unpack further?"
+    )
+
+
 def _message(task: Task, hint_level: int, run: dict | None, message: str) -> str:
     text = (message or "").strip().lower()
     if asks_for_answer(text):
-        return (
-            "I can't give you the solution - but here's the next step instead.\n\n"
-            f"{hint_text(task, hint_level)}"
-        )
+        return _walkthrough(task, hint_level)
     if re.search(r"(don'?t understand|confus|lost|no idea)", text):
         return offline_reply("simpler", task, hint_level=hint_level, run=run, message="").text
     if re.fullmatch(r"(ok|okay|got it|thanks|understood)[.!]*", text):

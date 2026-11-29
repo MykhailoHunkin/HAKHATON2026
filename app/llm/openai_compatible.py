@@ -5,14 +5,14 @@ import httpx
 from app.llm.base import LLMError, LLMMessage, LLMProvider, LLMResponse
 
 _ERROR_HINTS = {
-    401: "API-ключ отклонён. Проверь LLM_API_KEY в .env.local.",
+    401: "The API key was rejected. Check LLM_API_KEY in .env.local.",
     403: (
-        "Доступ запрещён. Проверь LLM_API_KEY (пустой ключ тоже даёт 403), "
-        "LLM_MODEL и права ключа на этот шлюз."
+        "Access denied. Check LLM_API_KEY (an empty key also returns 403), "
+        "LLM_MODEL, and the key's permissions for this gateway."
     ),
-    404: "Эндпоинт не найден. Проверь LLM_BASE_URL — он должен заканчиваться на /v1.",
-    422: "Шлюз не принял запрос. Обычно это неверное имя модели в LLM_MODEL.",
-    429: "Превышен лимит запросов шлюза. Подожди немного и повтори.",
+    404: "Endpoint not found. Check LLM_BASE_URL - it must end with /v1.",
+    422: "The gateway rejected the request. Usually a wrong model name in LLM_MODEL.",
+    429: "Gateway rate limit hit. Wait a moment and retry.",
 }
 
 
@@ -21,18 +21,18 @@ def _describe(status: int, body: str, model: str) -> str:
     raw = body.strip()
     if raw.startswith("<"):
         # WAF/CDN pages say nothing useful, but "Cloudflare" tells you who blocked you.
-        vendor = "Cloudflare" if "cloudflare" in raw.lower() else "прокси/WAF"
+        vendor = "Cloudflare" if "cloudflare" in raw.lower() else "proxy/WAF"
         hint = (
-            f"Шлюз вернул HTML-страницу вместо JSON — это блокировка {vendor}, "
-            "а не отказ API. Проверь сеть, VPN и IP, с которого идёт запрос."
+            f"The gateway returned an HTML page instead of JSON - that is a {vendor} block, "
+            "not an API refusal. Check the network, VPN and the IP the request comes from."
         )
-        raw = f"<html, {len(body)} байт>"
+        raw = f"<html, {len(body)} bytes>"
     if not hint and status >= 500:
-        hint = "Шлюз сломался на своей стороне. Повтори позже."
+        hint = "The gateway broke on its own side. Retry later."
     if status == 404 and model:
-        hint = f"{hint} Модель {model!r} тоже могла быть не найдена."
-    detail = raw or "<пустой ответ>"
-    return f"LLM returned {status} [model={model}]: {detail[:400]}" + (f" — {hint}" if hint else "")
+        hint = f"{hint} Model {model!r} may also have been not found."
+    detail = raw or "<empty response>"
+    return f"LLM returned {status} [model={model}]: {detail[:400]}" + (f" - {hint}" if hint else "")
 
 
 class OpenAICompatibleProvider(LLMProvider):
@@ -116,12 +116,12 @@ class OpenAICompatibleProvider(LLMProvider):
                     f"LLM returned empty content [model={self.model}, "
                     f"finish_reason={finish_reason or '?'}, "
                     f"reasoning_tokens={reasoning_tokens}]. "
-                    "Модель потратила весь max_tokens на размышление — увеличь бюджет "
-                    "(LLM_MAX_TOKENS) или возьми модель без reasoning."
+                    "The model spent the whole max_tokens budget thinking - raise it "
+                    "(LLM_MAX_TOKENS) or pick a model without reasoning."
                 )
             raise LLMError(
                 f"LLM returned empty content [model={self.model}, "
-                f"finish_reason={finish_reason or '?'}]. Шлюз ответил 200, но без текста."
+                f"finish_reason={finish_reason or '?'}]. The gateway answered 200 but without text."
             )
 
         return LLMResponse(
@@ -168,7 +168,7 @@ class ScriptedProvider(LLMProvider):
 
 
 class EchoTutorProvider(LLMProvider):
-    """Offline stand-in: always answers with a Socratic question, never a solution."""
+    """Offline stand-in for the mock provider: a short Socratic nudge, never a solution."""
 
     name = "mock"
 
@@ -181,12 +181,12 @@ class EchoTutorProvider(LLMProvider):
         response_format: str | None = None,
     ) -> LLMResponse:
         last = next(
-            (m.content for m in reversed(messages) if m.role == "user"), "твой вопрос"
+            (m.content for m in reversed(messages) if m.role == "user"), "your question"
         )
-        preview = json.dumps(last[:60], ensure_ascii=False)
+        preview = json.dumps(last[:60])
         content = (
-            "Давай разберёмся по шагам. "
-            f"Ты написал: {preview}. "
-            "Какой первый шаг ты уже попробовал и что получилось?"
+            "Let's work through it step by step. "
+            f"You wrote: {preview}. "
+            "What is the first step you already tried, and what did you get?"
         )
         return LLMResponse(content=content, model="mock", tokens_in=0, tokens_out=0)

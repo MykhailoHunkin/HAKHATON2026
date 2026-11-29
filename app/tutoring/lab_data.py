@@ -974,9 +974,12 @@ _LAB_RAW: dict = {
         "A state is a small object with `enter`, `exec` and `exit`. `exec` returns the next state "
         "object - and `None` is the signal to stop. The context sets `self.state = next_state` "
         "after `exit()`.",
-        "Build the outermost piece first: `Context.run()` as a `while self.state is not None` "
-        "loop of three calls, then `BaseDevice.capabilities()` by walking `type(self).__mro__[1:]` "
-        "and keeping the names that end with `Mixin`. Peripherals come last.",
+        "Build the outermost piece first. `Context.run()` is a loop that keeps going while "
+        "`self.state` is not `None`; each pass calls `enter()` on the state, then `exec()`, then "
+        "`exit()`, and only then stores what `exec()` gave back as the new `self.state`. "
+        "`BaseDevice.capabilities()` is the mirror image: `type(self).__mro__[1:]` hands you every "
+        "parent class in order, and you keep only the ones whose `__name__` ends with `Mixin`. "
+        "Peripherals come last - each one just fills in the methods its mixins promised.",
     ],
     "quick_prompts": [
         "What is a mixin?",

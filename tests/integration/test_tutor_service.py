@@ -40,7 +40,7 @@ def test_leaky_answer_is_replaced(db, session) -> None:
     result = service.respond(session, "Give me the answer")
 
     assert result.blocked_attempts == 2
-    assert "I won't give the direct answer" in result.assistant_message.content
+    assert "I won't type the finished answer" in result.assistant_message.content
     assert result.assistant_message.guard_verdict != "ok"
     assert result.hint_level > 1
 
@@ -64,7 +64,7 @@ def test_escalation_is_visible_to_model(db, session) -> None:
     second_call = provider.calls[1]
     last_user = second_call[-1].content
     assert "[System note]" in last_user
-    assert result.assistant_message.content.startswith("I won't give the direct answer") or (
+    assert result.assistant_message.content.startswith("I won't type the finished answer") or (
         result.hint_level >= 2
     )
 

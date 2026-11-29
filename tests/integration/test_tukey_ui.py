@@ -136,7 +136,9 @@ def test_task_page_greets_and_chat_actions(client, student) -> None:
     diagram = client.post(f"/learn/{student.id}/tasks/loops/chat", data={"action": "diagram"})
     assert 'class="flow"' in diagram.text
     ask = client.post(f"/learn/{student.id}/tasks/loops/chat", data={"text": "give me the answer"})
-    assert "give you the solution" in ask.text
+    # A bare refusal is what we are moving away from: the student must get a real walkthrough.
+    assert "walk you through the whole thing, step by step" in ask.text
+    assert "The plan, in order" in ask.text
     _assert_no_reference(ask.text, "answer request")
     assert client.post(f"/learn/{student.id}/tasks/loops/chat", data={"text": "  "}).status_code == 422
 

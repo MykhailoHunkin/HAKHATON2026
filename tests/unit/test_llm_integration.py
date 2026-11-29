@@ -37,7 +37,7 @@ def test_forbidden_error_names_the_likely_cause() -> None:
     assert "403" in message
     assert "model=m" in message
     assert "LLM_API_KEY" in message
-    assert "<пустой ответ>" in message
+    assert "<empty response>" in message
 
 
 @respx.mock
