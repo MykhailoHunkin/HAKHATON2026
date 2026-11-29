@@ -10,6 +10,10 @@
 <body>
 <div class="shell">
   <aside class="sidebar">
+    <div class="sidebar-toolbar">
+      <button type="button" class="sidebar-control" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
+    </div>
+    <div class="sidebar-resize" role="separator" aria-label="Resize sidebar" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="480" aria-valuenow="236" tabindex="0" title="Drag to resize sidebar"></div>
     {% if role == "teacher" %}
     <a class="brand" href="/teach">Binas OS <span class="tag ai">AI</span></a>
     <nav class="nav">
@@ -30,19 +34,21 @@
       <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">✦ <span>AI Tutor</span></a>
       <a href="/learn/{{ student.id }}/tasks" class="{{ 'is-active' if active == 'tasks' }}">▣ <span>Tasks</span></a>
       <a href="/learn/{{ student.id }}/materials" class="{{ 'is-active' if active == 'materials' }}">▤ <span>Materials</span></a>
-      <a href="/learn/{{ student.id }}/profile" class="{{ 'is-active' if active == 'profile' }}">◉ <span>Profile</span></a>
     </nav>
     {% if sessions is defined %}
     <div class="sidebar-chats">
       <form method="post" action="/learn/{{ student.id }}/chat/new">
         <button class="new-chat-button" type="submit"><span>+</span> New chat</button>
       </form>
-      <div class="sidebar-chat-list">
+      <div class="sidebar-chat-list" tabindex="0" aria-label="Chat history">
         {% for item in sessions %}
-          <a class="sidebar-chat-item {{ 'is-active' if session and item.id == session.id }}" href="/learn/{{ student.id }}?session_id={{ item.id }}">
-            <span>{{ item.title or "New conversation" }}</span>
-            <small>{{ item.started_at.strftime('%b %d') }}</small>
-          </a>
+          <div class="sidebar-chat-item {{ 'is-active' if session and item.id == session.id }}" data-chat-id="{{ item.id }}">
+            <a href="/learn/{{ student.id }}?session_id={{ item.id }}">
+              <span>{{ item.title or "New conversation" }}</span>
+              <small>{{ item.started_at.strftime('%b %d') }}</small>
+            </a>
+            <button type="button" class="sidebar-chat-close" data-dismiss-chat aria-label="Hide chat">×</button>
+          </div>
         {% endfor %}
       </div>
     </div>
@@ -57,5 +63,105 @@
   <main class="main">{% block content %}{% endblock %}</main>
 </div>
 {% block scripts %}{% endblock %}
+<script>
+  (() => {
+    const studentId = {{ student.id if student is defined else 'null' }};
+    const chatKey = studentId ? `binas:hidden-chats:${studentId}` : null;
+    const announcementKey = studentId ? `binas:hidden-announcements:${studentId}` : null;
+    const readIds = (key) => {
+      try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
+      catch (_) { return new Set(); }
+    };
+
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebar) {
+      const savedSidebar = localStorage.getItem('binas:sidebar-state');
+      const resizeHandle = sidebar.querySelector('.sidebar-resize');
+      const toggle = sidebar.querySelector('[data-sidebar-toggle]');
+      const minWidth = 200;
+      const maxWidth = () => Math.min(480, Math.max(minWidth, window.innerWidth - 320));
+      const setWidth = (width) => {
+        const next = Math.min(maxWidth(), Math.max(minWidth, width));
+        sidebar.style.setProperty('--sidebar-width', `${next}px`);
+        resizeHandle.setAttribute('aria-valuenow', String(next));
+        return next;
+      };
+      const storedWidth = Number(localStorage.getItem('binas:sidebar-width'));
+      setWidth(storedWidth >= minWidth ? storedWidth : savedSidebar === 'wide' ? 320 : 236);
+      if (savedSidebar === 'collapsed') sidebar.classList.add('is-collapsed');
+      const updateToggle = () => {
+        const collapsed = sidebar.classList.contains('is-collapsed');
+        toggle.textContent = collapsed ? '›' : '‹';
+        toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      };
+      updateToggle();
+      toggle.addEventListener('click', () => {
+        sidebar.classList.toggle('is-collapsed');
+        localStorage.setItem('binas:sidebar-state', sidebar.classList.contains('is-collapsed') ? 'collapsed' : 'open');
+        updateToggle();
+      });
+      resizeHandle.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || window.matchMedia('(max-width: 760px)').matches) return;
+        resizeHandle.setPointerCapture(event.pointerId);
+        sidebar.classList.add('is-resizing');
+        event.preventDefault();
+      });
+      resizeHandle.addEventListener('pointermove', (event) => {
+        if (resizeHandle.hasPointerCapture(event.pointerId)) setWidth(event.clientX);
+      });
+      const finishResize = (event) => {
+        if (!resizeHandle.hasPointerCapture(event.pointerId)) return;
+        resizeHandle.releasePointerCapture(event.pointerId);
+        sidebar.classList.remove('is-resizing');
+        localStorage.setItem('binas:sidebar-width', resizeHandle.getAttribute('aria-valuenow'));
+      };
+      resizeHandle.addEventListener('pointerup', finishResize);
+      resizeHandle.addEventListener('pointercancel', finishResize);
+      resizeHandle.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const step = event.shiftKey ? 40 : 10;
+        const width = setWidth(Number(resizeHandle.getAttribute('aria-valuenow')) + (event.key === 'ArrowRight' ? step : -step));
+        localStorage.setItem('binas:sidebar-width', String(width));
+      });
+    }
+
+    if (chatKey) {
+      const hiddenChats = readIds(chatKey);
+      document.querySelectorAll('[data-chat-id]').forEach((item) => {
+        if (hiddenChats.has(item.dataset.chatId)) item.remove();
+      });
+      document.querySelectorAll('[data-dismiss-chat]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const item = button.closest('[data-chat-id]');
+          hiddenChats.add(item.dataset.chatId);
+          localStorage.setItem(chatKey, JSON.stringify([...hiddenChats]));
+          if (item.classList.contains('is-active')) window.location.href = `/learn/${studentId}`;
+          else item.remove();
+        });
+      });
+    }
+
+    if (announcementKey) {
+      const hiddenAnnouncements = readIds(announcementKey);
+      document.querySelectorAll('[data-announcement]').forEach((item) => {
+        if (hiddenAnnouncements.has(item.dataset.announcement)) item.remove();
+      });
+      document.querySelectorAll('[data-dismiss-announcement]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const item = button.closest('[data-announcement]');
+          hiddenAnnouncements.add(item.dataset.announcement);
+          localStorage.setItem(announcementKey, JSON.stringify([...hiddenAnnouncements]));
+          item.remove();
+        });
+      });
+    }
+
+  })();
+</script>
 </body>
 </html>

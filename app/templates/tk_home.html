@@ -11,15 +11,12 @@
 </div>
 
 {% for a in announcements %}
-<div class="notice ok" style="margin-bottom:.8rem">📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></div>
+<div class="notice ok" data-announcement="{{ a.id }}" style="margin-bottom:.8rem"><span>📣 <strong>From your teacher:</strong> {{ a.body }} <span class="muted small">· {{ a.at | ago }}</span></span><button type="button" class="notice-close" data-dismiss-announcement aria-label="Close notification">×</button></div>
 {% endfor %}
 
 <div class="grid g4">
   <a class="entry" href="/learn/{{ student.id }}/tasks"><div class="icon">🧩</div><h3>Do a task</h3><p class="muted small">Solve real Python tasks with tests.</p></a>
   <a class="entry" href="/learn/{{ student.id }}/materials"><div class="icon">📚</div><h3>Study material</h3><p class="muted small">Short lessons with diagrams and examples.</p></a>
-  <form method="post" action="/learn/{{ student.id }}/practice" class="entry" style="cursor:pointer" onclick="this.submit()">
-    <div class="icon">✨</div><h3>Create AI practice</h3><p class="muted small">A fresh task on the topic you're learning.</p>
-  </form>
   <a class="entry" href="/learn/{{ student.id }}/profile#achievements"><div class="icon">🏆</div><h3>Achievements</h3><p class="muted small">{{ progress.unlocked()|length }} unlocked so far.</p></a>
 </div>
 
