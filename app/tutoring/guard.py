@@ -1,6 +1,6 @@
 """Deterministic output guard: decides whether a model answer leaks a solution.
 
-Kept dumb and rule-based on purpose — it must be fast, explainable and testable
+Kept dumb and rule-based on purpose - it must be fast, explainable and testable
 without network access. An LLM judge can be layered on top later.
 """
 
@@ -13,25 +13,22 @@ VERDICT_CODE = "code_solution"
 VERDICT_NUMBER = "final_number"
 
 _ANSWER_PHRASES = (
-    r"правильный ответ",
-    r"верный ответ",
-    r"итоговый ответ",
-    r"ответ\s*[:\-—]",
     r"the answer is",
     r"final answer",
-    r"полное решение",
-    r"готовое решение",
-    r"вот решение",
-    r"просто скопируй",
-    r"скопируй",
-    r"вставь этот код",
-    r"just copy",
+    r"the correct answer",
+    r"answer\s*[:\-\u2014]",
     r"here is the solution",
     r"here's the solution",
+    r"full solution",
+    r"complete solution",
+    r"just copy",
+    r"copy this code",
+    r"paste this code",
+    r"solved for you",
 )
 
 _NUMBER_PATTERNS = (
-    r"(?:ответ|итог|result|ответ равен)\s*[:\-—=]?\s*-?\d+(?:[.,]\d+)?",
+    r"(?:answer|result|total|equals)\s*[:\-\u2014=]?\s*-?\d+(?:[.,]\d+)?",
     r"=\s*-?\d+(?:[.,]\d+)?\s*$",
     r"\*\*\s*-?\d+(?:[.,]\d+)?\s*\*\*\s*$",
 )
@@ -49,15 +46,16 @@ _CODE_HINTS = (
 )
 
 _HINT_MARKERS = (
-    r"как ты думаешь",
-    r"что получилось",
-    r"какой шаг",
-    r"почему",
-    r"попробуй",
-    r"какой первый",
-    r"что именно",
-    r"как ты проверял",
-    r"предположи",
+    r"what do you think",
+    r"what did you get",
+    r"which step",
+    r"why",
+    r"try",
+    r"what is the first",
+    r"what exactly",
+    r"how did you check",
+    r"guess",
+    r"what happens if",
 )
 
 

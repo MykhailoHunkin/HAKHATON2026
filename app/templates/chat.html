@@ -1,17 +1,17 @@
 {% extends "partials/base.html" %}
-{% block title %}Чат · {{ student.name }}{% endblock %}
+{% block title %}Chat · {{ student.name }}{% endblock %}
 
 {% block content %}
-<a class="back" href="/classic">← Все ученики</a>
+<a class="back" href="/classic">← All students</a>
 
 <section class="chat-head">
-  <h1>Ассистент · {{ student.name }}</h1>
+  <h1>Assistant · {{ student.name }}</h1>
   <div class="actions">
     <form method="post" action="/chat/{{ student.id }}/new">
-      <button class="btn ghost" type="submit">Новый диалог</button>
+      <button class="btn ghost" type="submit">New conversation</button>
     </form>
     {% if session %}
-      <a class="btn ghost" href="/students/{{ student.id }}">Карточка ученика</a>
+      <a class="btn ghost" href="/students/{{ student.id }}">Learner card</a>
     {% endif %}
   </div>
 </section>
@@ -28,7 +28,7 @@
       </div>
     {% endfor %}
   {% else %}
-    <p class="muted">Задай первый вопрос — ассистент начнёт с наводящего.</p>
+    <p class="muted">Ask the first question — the assistant starts with a hint.</p>
   {% endif %}
 </section>
 
@@ -39,13 +39,13 @@
       hx-swap="beforeend"
       hx-on::after-request="this.reset(); document.getElementById('transcript').scrollTop = 1e9">
   <input type="hidden" name="session_id" value="{{ session.id }}">
-  <textarea name="content" rows="2" placeholder="Опиши, что уже попробовал и где застрял…" required></textarea>
-  <button class="btn" type="submit">Отправить</button>
+  <textarea name="content" rows="2" placeholder="Describe what you tried and where you are stuck…" required></textarea>
+  <button class="btn" type="submit">Send</button>
 </form>
 {% else %}
 <form class="composer" method="post" action="/chat/{{ student.id }}/send">
-  <textarea name="content" rows="2" placeholder="Задай первый вопрос…" required></textarea>
-  <button class="btn" type="submit">Отправить</button>
+  <textarea name="content" rows="2" placeholder="Ask the first question…" required></textarea>
+  <button class="btn" type="submit">Send</button>
 </form>
 {% endif %}
 {% endblock %}

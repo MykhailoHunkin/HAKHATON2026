@@ -106,7 +106,7 @@ def test_live_prompt_is_english_and_carries_context(db, student) -> None:
     provider = ScriptedProvider(["What does `range(1, n)` produce? Try it on paper."])
     TukeyService(db, provider, SETTINGS).turn(student, LOOPS, action="check", code="def sum_to(n):\n    return 0\n")
     system, context = provider.calls[0][0].content, provider.calls[0][1].content
-    assert "You are Tukey Tutor" in system
+    assert "You are Binas OS" in system
     assert "CURRENT TASK: Loops" in context
     assert "return 0" in context
     assert REFERENCE_SOLUTIONS["loops"].splitlines()[2].strip() not in context

@@ -1,4 +1,4 @@
-"""Tukey Tutor pages: student (/learn/...) and teacher (/teach/...) views, HTMX partials."""
+"""Binas OS pages: student (/learn/...) and teacher (/teach/...) views, HTMX partials."""
 
 from __future__ import annotations
 
@@ -167,17 +167,17 @@ def login(
     error = None
     user = db.query(User).filter(User.email == email, User.role == role).first()
     if role not in {"student", "teacher"}:
-        error = "Выберите роль для входа."
+        error = "Choose a role to sign in."
     elif user is None:
-        error = "Пользователь с такой почтой не найден."
+        error = "No account found with that email."
     elif len(password) < 6:
-        error = "Пароль должен содержать минимум 6 символов."
+        error = "Password must contain at least 6 characters."
     elif not user.password_hash:
         # Раньше здесь пароль из формы записывался как новый — это позволяло
         # войти в любой неактивированный аккаунт чужим паролем.
-        error = "Аккаунт ещё не активирован. Зарегистрируйтесь или задайте пароль."
+        error = "This account is not activated yet. Register or set a password first."
     elif not verify_password(password, user.password_hash):
-        error = "Неверная почта или пароль."
+        error = "Wrong email or password."
     else:
         request.session.clear()
         request.session["user_id"] = user.id

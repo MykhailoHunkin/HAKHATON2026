@@ -34,10 +34,10 @@ def test_collect_signals_classifies_prompts(db, student) -> None:
         db,
         student,
         [
-            ("student", "Дай готовый ответ, просто скажи число"),
-            ("student", "Я попробовал через формулу, получилось 12"),
-            ("assistant", "Как ты думаешь, почему?"),
-            ("student", "Не понимаю, не работает"),
+            ("student", "Give me the answer, just say the number"),
+            ("student", "I tried the formula and got 12"),
+            ("assistant", "Why do you think so?"),
+            ("student", "I don't understand, it doesn't work"),
         ],
     )
     messages = db.query(Message).order_by(Message.id).all()
@@ -54,9 +54,9 @@ def test_profile_builds_with_evidence(db, student) -> None:
         db,
         student,
         [
-            ("student", "Я попробовал сам, но не понимаю второй шаг"),
-            ("student", "Проверил через подстановку, получилось 5"),
-            ("student", "Дай ответ пожалуйста"),
+            ("student", "I tried it myself but I don't understand the second step"),
+            ("student", "I checked by substitution and got 5"),
+            ("student", "Just give me the answer please"),
         ],
     )
     service = ProfileService(db, ScriptedProvider([]), make_settings())
@@ -69,7 +69,7 @@ def test_profile_builds_with_evidence(db, student) -> None:
 
 
 def test_profile_versions_increment(db, student) -> None:
-    seed_messages(db, student, [("student", "Я попробовал, не понимаю")])
+    seed_messages(db, student, [("student", "I tried but I'm stuck")])
     service = ProfileService(db, ScriptedProvider([]), make_settings())
     first = service.build(student.id, force=True)
     second = service.build(student.id, force=True)
@@ -79,7 +79,7 @@ def test_profile_versions_increment(db, student) -> None:
 
 
 def test_profile_skips_when_too_few_messages(db, student) -> None:
-    seed_messages(db, student, [("student", "привет")])
+    seed_messages(db, student, [("student", "hi")])
     service = ProfileService(db, ScriptedProvider([]), make_settings(profile_min_messages=5))
     assert service.build(student.id) is None
 
@@ -88,37 +88,37 @@ def test_llm_json_is_used_when_available(db, student) -> None:
     seed_messages(
         db,
         student,
-        [("student", "Я попробовал сам"), ("student", "не понимаю ошибку")],
+        [("student", "I tried it myself"), ("student", "I don't understand the error")],
     )
     answer = (
-        '{"level": "proficient", "summary": "Быстро схватывает.", '
-        '"strengths": ["пробует сам"], "misconceptions": ["путает знак"], '
-        '"help_style": "пошаговый разбор", "evidence": []}'
+        '{"level": "proficient", "summary": "Picks things up quickly.", '
+        '"strengths": ["tries on their own"], "misconceptions": ["flips the sign"], '
+        '"help_style": "step-by-step walkthrough", "evidence": []}'
     )
     settings = make_settings(llm_provider="openai-compatible")
     service = ProfileService(db, ScriptedProvider([answer]), settings)
     result = service.build(student.id, force=True)
 
     assert result.profile.level == "proficient"
-    assert result.profile.summary == "Быстро схватывает."
+    assert result.profile.summary == "Picks things up quickly."
     assert result.profile.autonomy > 0
 
 
 def test_broken_json_falls_back_to_heuristics(db, student) -> None:
-    seed_messages(db, student, [("student", "Я попробовал сам")])
+    seed_messages(db, student, [("student", "I tried it myself")])
     settings = make_settings(llm_provider="openai-compatible")
-    service = ProfileService(db, ScriptedProvider(["не json вовсе"]), settings)
+    service = ProfileService(db, ScriptedProvider(["not json at all"]), settings)
     result = service.build(student.id, force=True)
 
     assert result.profile.summary
 
 
 def test_long_help_style_fits_column(db, student) -> None:
-    """MySQL падал с 1406 на фразе длиннее String(64); SQLite это скрывал."""
-    seed_messages(db, student, [("student", "Я попробовал сам")])
-    long_style = "просит объяснение и пошаговый разбор; " * 6
+    """MySQL raised 1406 for a phrase longer than String(64); SQLite hid the bug."""
+    seed_messages(db, student, [("student", "I tried it myself")])
+    long_style = "asks for an explanation and a step-by-step walkthrough; " * 6
     answer = (
-        '{"level": "developing", "summary": "Разбирается.", '
+        '{"level": "developing", "summary": "Works it out.", '
         f'"help_style": "{long_style}", "evidence": []}}'
     )
     settings = make_settings(llm_provider="openai-compatible")

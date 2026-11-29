@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.labels import plural_ru
+from app.core.labels import plural_en
 from app.core.log import get_logger
 from app.llm.base import LLMError, LLMMessage, LLMProvider
 from app.models import (
@@ -22,32 +22,36 @@ from app.models import (
 logger = get_logger("profile")
 
 _GUESSING = (
-    r"просто скажи",
-    r"дай ответ",
-    r"дай готов",
-    r"скинь решение",
-    r"реши за меня",
     r"just tell me",
     r"give me the answer",
+    r"do it for me",
+    r"solve it for me",
+    r"send me the solution",
+    r"show me the solution",
+    r"write the code",
+    r"give me the code",
 )
 
 _REASONING = (
-    r"я думаю",
-    r"я попробовал",
-    r"я пробовал",
-    r"получилось",
-    r"проверил",
-    r"потому что",
+    r"i think",
     r"i tried",
+    r"i attempted",
+    r"i checked",
+    r"i tested",
+    r"i got",
+    r"because",
+    r"my approach",
 )
 
 _STRUGGLE = (
-    r"не понимаю",
-    r"не получается",
-    r"ошибка",
-    r"не работает",
-    r"запутался",
-    r"don't understand",
+    r"i don't understand",
+    r"i do not understand",
+    r"i'm stuck",
+    r"i am stuck",
+    r"doesn't work",
+    r"does not work",
+    r"error",
+    r"confused",
 )
 
 
@@ -84,18 +88,18 @@ def collect_signals(messages: list[Message]) -> Signals:
     return signals
 
 
-_PROFILE_PROMPT = """Ты педагогический аналитик. По истории переписки студента с учебным \
-ассистентом составь карточку ученика. Отвечай СТРОГО валидным JSON без markdown.
+_PROFILE_PROMPT = """You are a pedagogical analyst. From a student's conversation with a \
+study assistant, build the learner card. Respond with STRICT valid JSON, no markdown.
 
-Схема:
+Schema:
 {"level": "novice|developing|proficient",
- "summary": "2-3 предложения о том, как ученик учится",
+ "summary": "2-3 sentences about how this student learns",
  "strengths": ["..."],
  "misconceptions": ["..."],
- "help_style": "как он просит помощь: пошагово/пример/угадывание",
+ "help_style": "how they ask for help: step by step / examples / guessing",
  "evidence": [{"message_id": <int>, "signal": "misconception|strength|help_seeking", "note": "..."}]}
 
-Пиши по-русски. Опирайся только на переписку, ничего не выдумывай.
+Write in English. Rely only on the conversation, do not invent anything.
 """
 
 
@@ -130,7 +134,7 @@ class ProfileService:
     def _transcript(messages: list[Message]) -> str:
         lines = []
         for msg in messages:
-            who = "Студент" if msg.role == "student" else "Ассистент"
+            who = "Student" if msg.role == "student" else "Assistant"
             lines.append(f"[#{msg.id}] {who}: {msg.content[:500]}")
         return "\n".join(lines)
 
@@ -159,24 +163,24 @@ class ProfileService:
         return {
             "level": level,
             "summary": (
-                f"Задал {len(signals.message_ids)} "
-                f"{plural_ru(len(signals.message_ids), 'вопрос', 'вопроса', 'вопросов')}; "
-                f"самостоятельных попыток — {len(signals.reasoning)}, "
-                f"просьб дать готовый ответ — {len(signals.guessing)}."
+                f"Asked {len(signals.message_ids)} "
+                f"{plural_en(len(signals.message_ids), 'question', 'questions')}; "
+                f"independent attempts - {len(signals.reasoning)}, "
+                f"requests for the finished answer - {len(signals.guessing)}."
             ),
-            "strengths": strengths or ["Продолжает задавать уточняющие вопросы"],
+            "strengths": strengths or ["Keeps asking clarifying questions"],
             "misconceptions": misconceptions,
             "help_style": (
-                "угадывание"
+                "guessing"
                 if len(signals.guessing) > len(signals.reasoning)
-                else "пошаговый разбор"
+                else "step-by-step walkthrough"
             ),
             "evidence": [
-                {"message_id": mid, "signal": "help_seeking", "note": "просит готовый ответ"}
+                {"message_id": mid, "signal": "help_seeking", "note": "asks for the finished answer"}
                 for mid in signals.guessing[:3]
             ]
             + [
-                {"message_id": mid, "signal": "strength", "note": "приводит свою попытку"}
+                {"message_id": mid, "signal": "strength", "note": "shares their own attempt"}
                 for mid in signals.reasoning[:3]
             ],
         }

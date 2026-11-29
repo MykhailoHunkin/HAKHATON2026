@@ -4,8 +4,8 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('install', 'lint', 'format', 'test', 'test-unit', 'test-integration',
                  'test-eval', 'cov', 'run', 'build', 'db-migrate', 'db-migrate-fresh',
-                 'db-migrate-lint', 'db-seed-demo', 'db-seed-test', 'db-reset', 'db-check',
-                 'ci', 'llm-check', 'tasks', 'gate', 'hooks', 'help')]
+                 'db-migrate-lint', 'db-seed-demo', 'db-seed-test', 'db-reset', 'db-wipe',
+                 'db-check', 'ci', 'llm-check', 'tasks', 'gate', 'hooks', 'help')]
     [string]$Task = 'help'
 )
 
@@ -27,7 +27,7 @@ switch ($Task) {
         Write-Host "scripts/dev.ps1 <task>`n"
         Write-Host "  install | lint | format | test | test-unit | test-integration | test-eval"
         Write-Host "  run | build | db-migrate | db-migrate-fresh | db-migrate-lint"
-        Write-Host "  db-seed-demo | db-seed-test | db-reset | db-check | ci"
+        Write-Host "  db-seed-demo | db-seed-test | db-reset | db-wipe | db-check | ci"
         Write-Host "  llm-check | tasks | gate | hooks"
     }
     'install' {
@@ -59,6 +59,7 @@ switch ($Task) {
         Invoke-Step 'alembic upgrade' { & $Python -m alembic upgrade head }
         Invoke-Step 'seed demo' { & $Python -m scripts.seed }
     }
+    'db-wipe'  { Invoke-Step 'wipe activity' { & $Python -m scripts.reset_demo } }
     'ci' {
         Invoke-Step 'lint' { & $Python -m ruff check app tests scripts }
         Invoke-Step 'tests' { & $Python -m pytest }

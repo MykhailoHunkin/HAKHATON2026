@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="AI Tutor",
     version="0.1.0",
-    description="Учебный ассистент: подсказки вместо готовых ответов + карточки учеников.",
+    description="Binas OS: hints instead of answers, plus learner cards for teachers.",
     lifespan=lifespan,
 )
 @app.middleware("http")

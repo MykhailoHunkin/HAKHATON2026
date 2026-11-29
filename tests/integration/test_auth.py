@@ -101,7 +101,7 @@ def test_teacher_login_redirects_to_class_overview(client, activated_teacher) ->
 def test_wrong_password_is_rejected(client, activated_student) -> None:
     response = _login(client, "student", "student@test", "wrong-password")
     assert response.status_code == 200
-    assert "Неверная почта или пароль" in response.text
+    assert "Wrong email or password" in response.text
     assert client.get(f"/learn/{activated_student.id}", follow_redirects=False).status_code == 303
 
 
@@ -118,7 +118,7 @@ def test_account_without_password_cannot_be_adopted(client, db, student) -> None
     response = _login(client, "student", student.email, "attacker-password")
 
     assert response.status_code == 200
-    assert "Аккаунт ещё не активирован" in response.text
+    assert "not activated yet" in response.text
     db.refresh(student)
     assert student.password_hash is None, "login must never set a password hash"
     assert client.get(f"/learn/{student.id}", follow_redirects=False).status_code == 303

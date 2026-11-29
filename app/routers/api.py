@@ -58,7 +58,7 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)) -> Cha
     session = ChatSession(
         student_id=payload.student_id,
         assignment_id=payload.assignment_id,
-        title=payload.title or "Новый диалог",
+        title=payload.title or "New conversation",
     )
     db.add(session)
     db.commit()
@@ -88,6 +88,9 @@ def post_message(
         raise HTTPException(404, "session not found")
     service = TutorService(db, get_provider(settings), settings)
     result = service.respond(session, payload.content)
+    if session.title == "New conversation":
+        session.title = payload.content.strip()[:60]
+        db.commit()
     return TutorTurnOut(
         student_message=MessageOut.model_validate(result.student_message),
         assistant_message=MessageOut.model_validate(result.assistant_message),

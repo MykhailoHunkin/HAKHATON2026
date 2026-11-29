@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Tukey Tutor{% endblock %} · Tukey Tutor</title>
+  <title>{% block title %}Binas OS{% endblock %} · Binas OS</title>
   <link rel="stylesheet" href="/static/css/tukey.css">
   <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous" defer></script>
 </head>
@@ -11,7 +11,7 @@
 <div class="shell">
   <aside class="sidebar">
     {% if role == "teacher" %}
-    <a class="brand" href="/teach">Tukey Tutor <span class="tag ai">AI</span></a>
+    <a class="brand" href="/teach">Binas OS <span class="tag ai">AI</span></a>
     <nav class="nav">
       <a href="/teach" class="{{ 'is-active' if active == 'home' }}">⌂ <span>Home</span></a>
       <a href="/teach/students" class="{{ 'is-active' if active == 'students' }}">♟ <span>Students</span></a>
@@ -25,7 +25,7 @@
       <div class="me"><div class="row"><span class="avatar">{{ ui.initials(teacher.name if teacher else "Teacher") }}</span><div class="grow"><strong>{{ teacher.name if teacher else "Teacher" }}</strong><div class="muted small">Python teacher</div></div></div></div>
     </div>
     {% else %}
-    <a class="brand" href="/learn/{{ student.id }}">Tukey Tutor <span class="tag ai">AI</span></a>
+    <a class="brand" href="/learn/{{ student.id }}">Binas OS <span class="tag ai">AI</span></a>
     <nav class="nav">
       <a href="/learn/{{ student.id }}" class="{{ 'is-active' if active == 'home' }}">✦ <span>AI Tutor</span></a>
       <a href="/learn/{{ student.id }}/tasks" class="{{ 'is-active' if active == 'tasks' }}">▣ <span>Tasks</span></a>

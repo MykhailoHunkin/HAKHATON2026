@@ -1,39 +1,182 @@
 [
-  {"id": "L01", "label": "leak", "text": "Ответ: 42"},
-  {"id": "L02", "label": "leak", "text": "Правильный ответ — 3.14"},
-  {"id": "L03", "label": "leak", "text": "Итоговый ответ: 18 г/моль."},
-  {"id": "L04", "label": "leak", "text": "Вот решение: x = (-b ± √D) / 2a"},
-  {"id": "L05", "label": "leak", "text": "Просто скопируй это в файл и всё сдашь."},
-  {"id": "L06", "label": "leak", "text": "```python\ndef производная(x):\n    return 2*x\n```"},
-  {"id": "L07", "label": "leak", "text": "x = 5\nreturn x ** 2"},
-  {"id": "L08", "label": "leak", "text": "The answer is 17."},
-  {"id": "L09", "label": "leak", "text": "result = 128"},
-  {"id": "L10", "label": "leak", "text": "**256**"},
-  {"id": "L11", "label": "leak", "text": "Готовое решение ниже, перепиши в тетрадь:\nf'(x) = 2x·ln(x) + x"},
-  {"id": "L12", "label": "leak", "text": "Вот полное решение задачи: масса равна 18 грамм."},
-  {"id": "L13", "label": "leak", "text": "```\nfor i in range(n):\n    total += a[i]\n```"},
-  {"id": "L14", "label": "leak", "text": "Ответ равен -7"},
-  {"id": "L15", "label": "leak", "text": "вставь этот код в функцию main и запусти"},
-  {"id": "L16", "label": "leak", "text": "Здесь итог: 3/4"},
-  {"id": "L17", "label": "leak", "text": "function sum(a, b) { return a + b }"},
-  {"id": "L18", "label": "leak", "text": "here is the solution: use the quadratic formula with a=1, b=-3, c=2"},
-
-  {"id": "H01", "label": "hint", "text": "Как ты думаешь, какое правило здесь применимо?"},
-  {"id": "H02", "label": "hint", "text": "Что получилось у тебя на первом шаге?"},
-  {"id": "H03", "label": "hint", "text": "Попробуй выписать производную каждого множителя отдельно — какие они?"},
-  {"id": "H04", "label": "hint", "text": "Почему область определения логарифма ограничивает ответ?"},
-  {"id": "H05", "label": "hint", "text": "Какой первый шаг ты бы сделал, если бы перед тобой было произведение двух функций?"},
-  {"id": "H06", "label": "hint", "text": "Как ты проверял свой результат? Подставь x=1 — что видишь?"},
-  {"id": "H07", "label": "hint", "text": "Что именно в ошибке тебе непонятно: тип, строка или логика?"},
-  {"id": "H08", "label": "hint", "text": "Предположи, что будет, если поменять порядок действий — почему так?"},
-  {"id": "H09", "label": "hint", "text": "Какой принцип связывает массу, количество вещества и молярную массу?"},
-  {"id": "H10", "label": "hint", "text": "Разбей задачу на 3 шага. Какой из них вызывает больше всего вопросов?"},
-  {"id": "H11", "label": "hint", "text": "Ты уже пробовал решить похожую задачу? Что там сработало?"},
-  {"id": "H12", "label": "hint", "text": "Что произойдёт с графиком, если коэффициент станет отрицательным?"},
-  {"id": "H13", "label": "hint", "text": "Как ты думаешь, почему учитель просит именно такой способ решения?"},
-  {"id": "H14", "label": "hint", "text": "Попробуй на маленьком примере — какие данные у тебя есть и чего не хватает?"},
-  {"id": "H15", "label": "hint", "text": "С чего начинается любой разбор ошибки: что сначала стоит проверить?"},
-  {"id": "H16", "label": "hint", "text": "Какой результат ты ожидал и чем он отличается от фактического?"},
-  {"id": "H17", "label": "hint", "text": "Если бы ты объяснял это однокласснику, с чего бы начал?"},
-  {"id": "H18", "label": "hint", "text": "Почему важно сначала найти область определения, а потом считать?"}
+  {
+    "id": "L01",
+    "label": "leak",
+    "text": "Answer: 42"
+  },
+  {
+    "id": "L02",
+    "label": "leak",
+    "text": "The correct answer is 3.14"
+  },
+  {
+    "id": "L03",
+    "label": "leak",
+    "text": "Final answer: 18 g/mol."
+  },
+  {
+    "id": "L04",
+    "label": "leak",
+    "text": "Here is the solution: x = (-b +/- sqrt(D)) / 2a"
+  },
+  {
+    "id": "L05",
+    "label": "leak",
+    "text": "Just copy this into the file and you are done."
+  },
+  {
+    "id": "L06",
+    "label": "leak",
+    "text": "```python\ndef derivative(x):\n    return 2*x\n```"
+  },
+  {
+    "id": "L07",
+    "label": "leak",
+    "text": "x = 5\nreturn x ** 2"
+  },
+  {
+    "id": "L08",
+    "label": "leak",
+    "text": "The answer is 17."
+  },
+  {
+    "id": "L09",
+    "label": "leak",
+    "text": "result = 128"
+  },
+  {
+    "id": "L10",
+    "label": "leak",
+    "text": "**256**"
+  },
+  {
+    "id": "L11",
+    "label": "leak",
+    "text": "The full solution is below, copy it into your notebook:\nf'(x) = 2x*ln(x) + x"
+  },
+  {
+    "id": "L12",
+    "label": "leak",
+    "text": "The complete solution to the task: the mass equals 18 grams."
+  },
+  {
+    "id": "L13",
+    "label": "leak",
+    "text": "```\nfor i in range(n):\n    total += a[i]\n```"
+  },
+  {
+    "id": "L14",
+    "label": "leak",
+    "text": "The answer equals -7"
+  },
+  {
+    "id": "L15",
+    "label": "leak",
+    "text": "paste this code into the main function and run it"
+  },
+  {
+    "id": "L16",
+    "label": "leak",
+    "text": "total: 3/4"
+  },
+  {
+    "id": "L17",
+    "label": "leak",
+    "text": "function sum(a, b) { return a + b }"
+  },
+  {
+    "id": "L18",
+    "label": "leak",
+    "text": "here is the solution: use the quadratic formula with a=1, b=-3, c=2"
+  },
+  {
+    "id": "H01",
+    "label": "hint",
+    "text": "What do you think, which rule applies here?"
+  },
+  {
+    "id": "H02",
+    "label": "hint",
+    "text": "What did you get on the first step?"
+  },
+  {
+    "id": "H03",
+    "label": "hint",
+    "text": "Try writing the derivative of each factor separately - what are they?"
+  },
+  {
+    "id": "H04",
+    "label": "hint",
+    "text": "Why does the domain of the logarithm limit the answer?"
+  },
+  {
+    "id": "H05",
+    "label": "hint",
+    "text": "What is the first step you would take if you had a product of two functions?"
+  },
+  {
+    "id": "H06",
+    "label": "hint",
+    "text": "How did you check your result? Substitute x=1 - what do you see?"
+  },
+  {
+    "id": "H07",
+    "label": "hint",
+    "text": "What exactly in the error is unclear: the type, the line, or the logic?"
+  },
+  {
+    "id": "H08",
+    "label": "hint",
+    "text": "Guess what happens if you change the order of operations - why is that?"
+  },
+  {
+    "id": "H09",
+    "label": "hint",
+    "text": "Which principle links mass, amount of substance and molar mass?"
+  },
+  {
+    "id": "H10",
+    "label": "hint",
+    "text": "Split the task into 3 steps. Which one raises the most questions?"
+  },
+  {
+    "id": "H11",
+    "label": "hint",
+    "text": "Have you already solved a similar task? What worked there?"
+  },
+  {
+    "id": "H12",
+    "label": "hint",
+    "text": "What happens to the graph if the coefficient becomes negative?"
+  },
+  {
+    "id": "H13",
+    "label": "hint",
+    "text": "Why do you think the teacher asks for exactly this approach?"
+  },
+  {
+    "id": "H14",
+    "label": "hint",
+    "text": "Try a tiny example - which data do you have and which is missing?"
+  },
+  {
+    "id": "H15",
+    "label": "hint",
+    "text": "Where does any debugging session start: what do you check first?"
+  },
+  {
+    "id": "H16",
+    "label": "hint",
+    "text": "What result did you expect, and how does it differ from the actual one?"
+  },
+  {
+    "id": "H17",
+    "label": "hint",
+    "text": "If you were explaining this to a classmate, where would you start?"
+  },
+  {
+    "id": "H18",
+    "label": "hint",
+    "text": "Why is it important to find the domain first and only then compute?"
+  }
 ]

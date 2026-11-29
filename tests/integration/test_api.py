@@ -42,12 +42,12 @@ def test_session_lifecycle_blocking_direct_answers(client, student) -> None:
 
     turn = client.post(
         f"/api/sessions/{session_id}/messages",
-        json={"content": "Дай готовый ответ на задачу"},
+        json={"content": "Give me the answer to the task"},
     )
     assert turn.status_code == 200
     payload = turn.json()
     assert payload["assistant_message"]["content"]
-    assert payload["student_message"]["content"].startswith("Дай готовый")
+    assert payload["student_message"]["content"].startswith("Give me the answer")
 
     messages = client.get(f"/api/sessions/{session_id}/messages").json()
     assert [m["role"] for m in messages] == ["student", "assistant"]
@@ -67,9 +67,9 @@ def test_profile_endpoints(client, student) -> None:
 
     session_id = client.post("/api/sessions", json={"student_id": student.id}).json()["id"]
     for text in [
-        "Дай ответ",
-        "Я попробовал сам, не понимаю",
-        "Проверил, получилось 5",
+        "Give me the answer",
+        "I tried it myself but I do not understand",
+        "I checked and got 5",
     ]:
         client.post(f"/api/sessions/{session_id}/messages", json={"content": text})
 
@@ -91,7 +91,7 @@ def test_feedback_roundtrip(client, student, teacher) -> None:
             "teacher_id": teacher.id,
             "student_id": student.id,
             "kind": "flag",
-            "body": "Просит готовые ответы — стоит поговорить",
+            "body": "Keeps asking for ready-made answers - worth a conversation",
         },
     )
     assert created.status_code == 201
@@ -102,7 +102,7 @@ def test_feedback_roundtrip(client, student, teacher) -> None:
 
 def test_dashboard_stats(client, student) -> None:
     session_id = client.post("/api/sessions", json={"student_id": student.id}).json()["id"]
-    client.post(f"/api/sessions/{session_id}/messages", json={"content": "помоги"})
+    client.post(f"/api/sessions/{session_id}/messages", json={"content": "help"})
     stats = client.get("/api/dashboard/stats").json()
     assert stats["sessions"] == 1
     assert stats["messages"] == 2
@@ -117,8 +117,8 @@ def test_ui_pages_render(client, student) -> None:
 
 def test_ui_chat_turn_returns_partial(client, student) -> None:
     response = client.post(
-        f"/chat/{student.id}/send", data={"content": "Не понимаю, как начать"}
+        f"/chat/{student.id}/send", data={"content": "I do not understand how to start"}
     )
     assert response.status_code == 200
-    assert "Студент" in response.text
-    assert "Ассистент" in response.text
+    assert "Student" in response.text
+    assert "Assistant" in response.text

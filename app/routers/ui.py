@@ -19,7 +19,7 @@ router = APIRouter(include_in_schema=False)
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["labels"] = labels
-templates.env.filters["plural"] = labels.plural_ru
+templates.env.filters["plural"] = labels.plural_en
 
 
 def _student_or_404(db: Session, student_id: int) -> User:
@@ -112,7 +112,7 @@ def chat_page(request: Request, student_id: int, session_id: int | None = None,
 @router.post("/chat/{student_id}/new")
 def new_chat(student_id: int, db: Session = Depends(get_db)):
     student = _student_or_404(db, student_id)
-    session = ChatSession(student_id=student.id, title="Новый диалог")
+    session = ChatSession(student_id=student.id, title="New conversation")
     db.add(session)
     db.commit()
     db.refresh(session)
@@ -131,7 +131,7 @@ def send_message(
     student = _student_or_404(db, student_id)
     session = db.get(ChatSession, session_id) if session_id else None
     if session is None:
-        session = ChatSession(student_id=student.id, title=content[:60] or "Новый диалог")
+        session = ChatSession(student_id=student.id, title=content[:60] or "New conversation")
         db.add(session)
         db.commit()
         db.refresh(session)

@@ -147,7 +147,7 @@ AUTO_CREATE_TABLES=false
 деструктивные операции. Loopback-алиасы OSPanel (`127.0.1.15`–`127.0.1.18`) в списке
 разрешённых, остальные хосты — нет.
 
-## Tukey Tutor (курс Python)
+## Binas OS (курс Python)
 
 `/` — выбор роли. Студент: `/learn/{id}` (Home, Tasks, Materials, Profile), задача —
 `/learn/{id}/tasks/{task}` с вкладками Chat / Description / Hints / Tests / Resources / Solution.
@@ -160,6 +160,9 @@ AUTO_CREATE_TABLES=false
 - Без ключа LLM работает офлайн-тьютор из данных курса.
 - Прогресс хранится событиями `tk.*` в `audit_log` (схема БД не менялась).
 - Демо-класс из 24 учеников: кнопка на `/` или `.\scripts\dev.ps1 db-seed-demo`.
+- `.\scripts\dev.ps1 db-wipe` (`python -m scripts.reset_demo`) стирает всю активность и оставляет
+  аккаунты; с `--seed` сразу пересобирает демо-класс. Все имена, адреса и тексты в БД — только
+  по-английски, бренд системы — Binas OS.
 - Тесты кода выполняются в браузере (Pyodide в Web Worker, лимит 6 секунд). Включается переменной
   `PYODIDE_URL` (базовый URL дистрибутива со слэшем на конце); по умолчанию выключено. CDN — только
   с одобрения владельца; можно положить свою копию Pyodide в `app/static/pyodide/` и указать

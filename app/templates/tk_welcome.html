@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if auth_mode == 'register' %}Create account{% else %}Sign in{% endif %} · Tukey Tutor</title>
+  <title>{% if auth_mode == 'register' %}Create account{% else %}Sign in{% endif %} · Binas OS</title>
   <link rel="stylesheet" href="/static/css/tukey.css">
 </head>
 <body class="auth-page">
   <main class="auth-shell">
-    <div class="auth-brand">Tukey Tutor <span class="tag ai">AI</span></div>
+    <div class="auth-brand">Binas OS <span class="tag ai">AI</span></div>
     <section class="auth-card">
       <div class="auth-heading">
         <span class="auth-kicker">Learning platform</span>
         <h1>{% if auth_mode == 'register' %}Create your account{% else %}Welcome back{% endif %}</h1>
-        <p class="muted">{% if auth_mode == 'register' %}Start learning with Tukey Tutor.{% else %}Choose how you want to continue.{% endif %}</p>
+        <p class="muted">{% if auth_mode == 'register' %}Start learning with Binas OS.{% else %}Choose how you want to continue.{% endif %}</p>
       </div>
       {% if error %}<div class="auth-error">{{ error }}</div>{% endif %}
 
@@ -76,7 +76,7 @@
       {% endif %}
       <a class="small muted" href="/classic">Classic dashboard (prompt history &amp; learner cards) →</a>
     </section>
-    <p class="auth-footer">Tukey Tutor · learn by solving</p>
+    <p class="auth-footer">Binas OS · learn by solving</p>
   </main>
   <script>
     const picker = document.getElementById('role-picker');
