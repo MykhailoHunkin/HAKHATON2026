@@ -261,6 +261,21 @@ tr.clickable { cursor: pointer; }
 td .row { flex-wrap: nowrap; }
 .table-wrap { overflow-x: auto; }
 
+.teacher-home-main { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; padding-bottom: 1.6rem; }
+.teacher-dashboard { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.teacher-dashboard-content { flex: 1; min-height: 0; margin-top: 1rem; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+.teacher-students-card { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.teacher-students-card > .row { flex: none; }
+.teacher-students-card .table-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.teacher-students-card thead th { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.teacher-dashboard-side { min-height: 0; overflow-y: auto; padding-right: .25rem; }
+@media (max-width: 1100px), (max-height: 680px) {
+  .teacher-home-main { height: auto; min-height: 100vh; overflow: visible; }
+  .teacher-dashboard-content { flex: none; grid-template-columns: 1fr; }
+  .teacher-students-card .table-wrap { flex: none; max-height: min(45vh, 420px); }
+  .teacher-dashboard-side { overflow: visible; padding-right: 0; }
+}
+
 .chart { width: 100%; height: auto; display: block; }
 .ring { width: auto; }
 .hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 36px; gap: .6rem; align-items: center; margin: .35rem 0; font-size: .84rem; }

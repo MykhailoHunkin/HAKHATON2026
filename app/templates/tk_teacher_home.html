@@ -1,9 +1,11 @@
 {% extends "tk_base.html" %}
 {% import "partials/tk_macros.html" as ui %}
 {% block title %}Teacher · Home{% endblock %}
+{% block main_class %}teacher-home-main{% endblock %}
 {% block content %}
 {% set k = view.kpis() %}
 {% set series = view.success_series() %}
+<div class="teacher-dashboard">
 <div class="page-head">
   <div><h1>Class overview</h1><p>Python · {{ k.students }} students</p></div>
   <a class="btn" href="/teach/export.csv">⬇ Export CSV</a>
@@ -18,8 +20,8 @@
   <div class="card"><div class="kpi" style="color:var(--bad)">{{ k.attention }}</div><div class="kpi-label">Need attention</div></div>
 </div>
 
-<div class="grid g3" style="margin-top:1rem">
-  <section class="card stack span2">
+<div class="grid teacher-dashboard-content">
+  <section class="card teacher-students-card">
     <div class="row between">
       <h2>👥 Students</h2>
       <div class="tabs" style="margin:0;border:0">
@@ -30,7 +32,7 @@
     </div>
     {% include "partials/tk_students_table.html" %}
   </section>
-  <div class="stack">
+  <div class="stack teacher-dashboard-side">
     <section class="card stack">
       <h2>📊 Class statistics</h2>
       <div class="row between small"><span class="muted">Tasks completed</span><strong>{{ k.completed }}</strong></div>
@@ -47,14 +49,8 @@
       </form>
       {% for a in announcements %}<div class="small"><span class="muted">{{ a.at | ago }}:</span> {{ a.body }}</div>{% endfor %}
     </section>
-    <section class="card stack">
-      <h2>🕒 Recent activity</h2>
-      <ul class="log">
-        {% for item in view.recent_activity(8) %}<li><span>{{ item.icon }}</span><span class="grow"><strong>{{ item.student }}</strong> · {{ item.text }}</span><span class="muted small">{{ item.at | ago }}</span></li>
-        {% else %}<li class="muted">No activity yet.</li>{% endfor %}
-      </ul>
-    </section>
   </div>
+</div>
 </div>
 <div id="drawer"></div>
 {% endblock %}

@@ -125,6 +125,19 @@ def test_teacher_pages_render(client, demo) -> None:
     assert len(csv.text.strip().splitlines()) == len(NAMES) + 1
 
 
+def test_teacher_home_has_scrollable_students_without_recent_activity(client, demo) -> None:
+    home = client.get("/teach").text
+    assert 'class="main teacher-home-main"' in home
+    assert 'class="card teacher-students-card"' in home
+    assert 'class="table-wrap"' in home
+    assert "Recent activity" not in home
+    assert "Class statistics" in home
+
+    css = client.get("/static/css/tukey.css").text
+    assert ".teacher-students-card .table-wrap" in css
+    assert "max-height: min(45vh, 420px)" in css
+
+
 def test_task_page_greets_and_chat_actions(client, student) -> None:
     page = client.get(f"/learn/{student.id}/tasks/loops")
     assert "read the task" in page.text
